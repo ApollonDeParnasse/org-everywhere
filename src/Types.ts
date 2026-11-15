@@ -1479,7 +1479,7 @@ export type OrgCaptureStateRecord = ImmutableRecord<OrgCaptureState>;
 export type Popup = { type: PopupType; data: Record<string, string> };
 const defaultPopup: Popup = {
   type: "deadline-editor",
-  data: Map(),
+  data: {},
 };
 
 export const makePopupRecord: ImmutableRecord.Factory<Popup> =
