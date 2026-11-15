@@ -1,6 +1,9 @@
 import { map, includes, reduce, isString, compact, curry } from "lodash/fp";
 import CodeBlockWriter from "code-block-writer";
 import { format } from "prettier";
+import { pipe } from "fp-ts/function";
+import { traverseArray, execute } from "fp-ts/State";
+import { type ReadonlyNonEmptyArray } from "fp-ts/ReadonlyNonEmptyArray";
 import {
   Project,
   SyntaxKind,
@@ -26,8 +29,8 @@ export const filterMap = <A, B>(
 
 export const curriedFilterMap =
   <A, B>(func: (arg: A) => B | undefined) =>
-  (array: Array<A>): Array<B> => {
-    const mapped: Array<B | undefined> = map(func)(array);
+  (array: Array<A>): ReadonlyNonEmptyArray<B> => {
+    const mapped: ReadonlyNonEmptyArray<B | undefined> = map(func)(array);
     return compact(mapped);
   };
 
@@ -41,8 +44,21 @@ export const curriedSetDifference =
     return setA.difference(setB);
   };
 
-export const reduceReplace = (
-  replacementTuples: Array<[string, string]>,
+export const reduceRemoveAll = (
+  valuesToReplace: ReadonlyNonEmptyArray<string>,
+  strToEdit: string,
+): string => {
+  return reduce(
+    (currStrToEdit: string, valueToReplace: string): string => {
+      return currStrToEdit.replaceAll(valueToReplace, "");
+    },
+    strToEdit,
+    valuesToReplace,
+  );
+};
+
+export const reduceReplace = curry((
+  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
   strToEdit: string,
 ): string => {
   return reduce(
@@ -53,12 +69,12 @@ export const reduceReplace = (
       return currStrToEdit.replace(valueToReplace, replacement);
     },
     strToEdit,
-    replacementTuples,
+    valuesToReplace,
   );
-};
+});
 
-export const reduceReplaceAll = (
-  valuesToReplace: Array<[string, string]>,
+export const reduceReplaceAll = curry((
+  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
   strToEdit: string,
 ): string => {
   return reduce(
@@ -71,7 +87,25 @@ export const reduceReplaceAll = (
     strToEdit,
     valuesToReplace,
   );
-};
+});
+
+export const reduceReplaceAllWithFunctions = curry((
+  valuesToReplace: ReadonlyNonEmptyArray<[string | RegExp, (substring: string, ...args: any[]) => string]>,
+  strToEdit: string,
+): string => {
+  return reduce(
+    (
+      currStrToEdit: string,
+      [valueToReplace, replacement]: [string | RegExp, (substring: string, ...args: any[]) => string],
+    ): string => {
+      return currStrToEdit.replaceAll(valueToReplace, replacement);
+    },
+    strToEdit,
+    valuesToReplace,
+  );
+});
+
+
 
 export const runCodeFixesOnSourceFile = (
   sourceFile: SourceFile,
@@ -108,13 +142,12 @@ export const functionDeclarationToArrowFuncString = (
     .block(() => {
       arrowFunc.write(body.join("\n"));
     });
-  console.log(arrowFunc.toString());
   return arrowFunc.toString();
 };
 
-export const replaceSourceFileText = (
-  newText: string,
+export const replaceSourceFileText = curry((
   sourceFile: SourceFile,
+  newText: string,
 ): SourceFile => {
   const newStruct: SourceFileStructure = {
     ...sourceFile.getStructure(),
@@ -122,7 +155,19 @@ export const replaceSourceFileText = (
   };
   sourceFile.set(newStruct);
   return sourceFile;
-};
+})
+
+export const reduceReplaceAllInSourceFile = curry((
+  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
+  sourceFile: SourceFile,
+): SourceFile => {
+  return pipe(
+    sourceFile.getText(),
+    reduceReplaceAll(valuesToReplace),
+    replaceSourceFileText(sourceFile)
+  )
+});
+
 
 export const formatText = async (text: string): Promise<string> =>
   format(text, { parser: "typescript" });
@@ -130,7 +175,7 @@ export const formatSourceFileText = async (
   sourceFile: SourceFile,
 ): Promise<SourceFile> => {
   const newText = await formatText(sourceFile.getText());
-  return replaceSourceFileText(newText, sourceFile);
+  return replaceSourceFileText(sourceFile, newText);
 };
 
 const baseCopyNode = () => {
@@ -169,3 +214,5 @@ export const createNewObjectLiteralExpression = createNewXExpression(
   "const x = {}",
   SyntaxKind.ObjectLiteralExpression,
 );
+
+export const camelToSnakeCase = (e: string) => e.replace(/([A-Z])/g, (_, c) => `_${c.toLowerCase()}`);
