@@ -18,6 +18,7 @@ import {
   partial,
   zipObject,
   isArray,
+  uniq
 } from "lodash/fp";
 import { pipe, identity } from "fp-ts/function";
 import { mapFst, fst } from "fp-ts/Tuple";
@@ -395,16 +396,26 @@ export const plusRandomNumberBetweenZeroAnd100 = plusRandomNumberInRange([
   0, 100,
 ]);
 
-export const fcOneRandomArrayIndexAsInteger = curry(
-  (fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<any>): number => {
+export const fcOneRandomArrayIndexAsInteger =
+  <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): number => {
     return pipe(
       array,
       size,
       (arraySize: number): [number, number] => [0, arraySize],
       fcGenRandomIntegerInRange(fcGen),
     );
-  },
-);
+  }
+
+export const curriedFCOneRandomArrayIndexAsInteger =
+  (fcGen: fc.GeneratorValue) => <T>(array: ReadonlyNonEmptyArray<T>): number => {
+    return pipe(
+      array,
+      size,
+      (arraySize: number): [number, number] => [0, arraySize],
+      fcGenRandomIntegerInRange(fcGen),
+    );
+  }
+
 
 export const fcGenRandomItemFromArrayWithIndex = <T>(
   fcGen: fc.GeneratorValue,
@@ -412,8 +423,8 @@ export const fcGenRandomItemFromArrayWithIndex = <T>(
 ): [T, number] => {
   return pipe(
     testArray,
-    fcOneRandomArrayIndexAsInteger(fcGen),
-    over([partialRight(property, [testArray]), identity]),
+    curriedFCOneRandomArrayIndexAsInteger(fcGen),
+    (index: number): [T, number] => [testArray[index], index]
   );
 };
 
@@ -423,7 +434,7 @@ export const curriedFCGenRandomItemFromArrayWithIndex =
     return pipe(
       testArray,
       fcOneRandomArrayIndexAsInteger(fcGen),
-      over([partialRight(property, [testArray]), identity]),
+      (index: number): [T, number] => [testArray[index], index]
     );
   };
 
@@ -467,18 +478,23 @@ export const fcCallRandomFCGenWithTwoArgs = <A, B, C>(
   return arrayOfFCGens[index](argOne, argTwo, fcGen);
 };
 
-export const fcGenRandomArrayChunkSize = curry(
+export const fcGenRandomArrayChunkSize =
   <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): number => {
     return fcGenRandomIntegerInRange(fcGen, [1, size(array)]);
-  },
-);
+  }
 
-export const fcGenRandomArrayChunkOfRandomSize = curry(
-  <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): number => {
+
+export const fcGenRandomArrayChunkOfRandomSize =
+  <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): ReadonlyNonEmptyArray<T> => {
     const chunkSize = fcGenRandomArrayChunkSize(fcGen, array);
     return fcGetRandomArrayChunk(fcGen, [array, chunkSize]);
-  },
-);
+  }
+
+export const fcGenUniqueRandomArrayChunkOfRandomSize = <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): ReadonlyNonEmptyArray<T> => {
+  const chunkSize = fcGenRandomArrayChunkSize(fcGen, array);
+  return pipe(fcGetRandomArrayChunk(fcGen, [array, chunkSize]), uniq);
+}
+
 
 export const fcUnfoldRandomRangeChunk = curry(
   <T>(
@@ -820,6 +836,11 @@ export const fcGenRandomArrayOfUpperAlphaStringsGenerator =
 export const fcGenRandomLengthUpperAlphaStringGenerator = flow([
   fcGenRandomArrayOfUpperAlphaStringsGenerator,
   join(""),
+]);
+
+export const fcGenRandomArrayOfStringsGenerator = curriedFCCallRandomFCGen([
+  fcGenRandomArrayOfLowerAlphaStringsGenerator,
+  fcGenRandomArrayOfUpperAlphaStringsGenerator,
 ]);
 
 export const fcGenRandomAlphaString = curriedFCCallRandomFCGen([

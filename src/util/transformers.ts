@@ -195,12 +195,12 @@ export const unfoldAndTransformRangeChunkN = curry(
     [rangeStart]: [number, number],
     chunkNumber: number,
   ): ReadonlyNonEmptyArray<T> => {
-    return flow([
-      multiply(chunkSize),
+    return pipe(
+      multiply(chunkSize, chunkNumber),
       add(rangeStart),
       (valueToAdd: number) =>
         unfold(flow([add(valueToAdd), transformer]), chunkSize),
-    ])(chunkNumber);
+    )
   },
 );
 
