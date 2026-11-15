@@ -1,4 +1,4 @@
-import { List, Set, Map } from "immutable";
+import { List, Set, Map, Stack } from "immutable";
 import { Record as ImmutableRecord, type MapOf } from "immutable";
 import type { ActionTypes } from "redux-undo";
 import generateId from "./lib/id_generator";
@@ -1466,7 +1466,7 @@ export const makeOrgCaptureStateRecord: ImmutableRecord.Factory<OrgCaptureState>
   ImmutableRecord(defaultOrgCaptureState);
 export type OrgCaptureStateRecord = ImmutableRecord<OrgCaptureState>;
 
-export type Popup = { type: PopupType; data: Map<string, string> };
+export type Popup = { type: PopupType; data: Record<string, string> };
 const defaultPopup: Popup = {
   type: "deadline-editor",
   data: Map(),
@@ -1498,7 +1498,8 @@ export type BaseState = {
   lastViewedPath: string;
   customKeybindings: Map<string, string>;
   modalPageStack: List<ModalPage>;
-  activePopup: PopupRecord | undefined;
+  activePopup: PopupRecord | null;
+  activePopupsStack: Stack<PopupRecord | null>; // glue on
   isLoading: Set<string>;
   online: boolean;
   agendaTimeframe: AgendaTimeframe;
@@ -1529,7 +1530,8 @@ const defaultBaseState: BaseState = {
   lastViewedPath: "",
   customKeybindings: Map(),
   modalPageStack: List(),
-  activePopup: undefined,
+  activePopup: null,
+  activePopupsStack: Stack([null]),
   isLoading: Set(),
   online: false,
   agendaTimeframe: "Week",
