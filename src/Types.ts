@@ -154,8 +154,8 @@ export type OrgSimpleToken =
       type: "timestamp";
       rawText: string;
       index: number;
-      firstTimestamp: OrgTimestampPart | undefined;
-      secondTimestamp: OrgTimestampPart | undefined;
+      firstTimestamp: OrgTimestampPartRecord | undefined;
+      secondTimestamp: OrgTimestampPartRecord | undefined;
     }
   | {
       type: "url";
@@ -335,11 +335,12 @@ export const makeOrgInlineMarkupRecord: ImmutableRecord.Factory<OrgInlineMarkup>
   ImmutableRecord(defaultOrgInlineMarkup);
 export type OrgInlineMarkupRecord = ImmutableRecord<OrgInlineMarkup>;
 
+
 export type OrgClockString = {
   id: number;
   type: "timestamp";
-  firstTimestamp: OrgTimestampPart | undefined;
-  secondTimestamp: OrgTimestampPart | undefined;
+  firstTimestamp: OrgTimestampPartRecord | undefined;
+  secondTimestamp: OrgTimestampPartRecord | undefined;
 };
 const defaultOrgClockString: OrgClockString = {
   id: generateId(),
