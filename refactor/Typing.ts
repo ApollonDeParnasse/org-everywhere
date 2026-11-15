@@ -466,7 +466,7 @@ const createAllActionTypes = async (
   filePathTuples = ACTIONTYPESTOCREATE,
 ): Promise<void> => {
   const project = new Project({});
-  const typesFile = project.addSourceFileAtPath("./src/types.ts");
+  const typesFile = project.addSourceFileAtPath("./src/Types.ts");
   forEach(([filePath, typeName]: [string, string]): void => {
     const sourceFile = project.addSourceFileAtPath(filePath);
     const variableStatementStructure: TypeAliasDeclarationStructure =
@@ -676,9 +676,9 @@ const getTypeForNode = (
   return createTypeForValue(typescriptInference);
 };
 
-const annotateAllDeclarations = async (
+export const annotateAllDeclarations = async (
   filePaths: Array<string>,
-): Promise<void> => {
+): Promise<Project> => {
   const project = new Project({});
   forEach((filePath: string): void => {
     const sourceFile = project.addSourceFileAtPath(filePath);
@@ -690,7 +690,6 @@ const annotateAllDeclarations = async (
 
       // skip arrow functions
       if (descendant.getFirstChildByKind(SyntaxKind.ArrowFunction)) return;
-      x; // skip curried functions
       if (
         descendant
           .getFirstChildByKind(SyntaxKind.CallExpression)
@@ -710,6 +709,7 @@ const annotateAllDeclarations = async (
     sourceFile.organizeImports();
   })(filePaths);
   await project.save();
+  return project
 };
 
 //await annotateAllActionDispatcherReturnValues([["./src/actions/sync_backend.ts", "SyncBackendAction"]])
@@ -795,7 +795,7 @@ const createStateTypeForSlice = async (
   stateTuples: Array<[string, string]>,
 ): Promise<void> => {
   const project = new Project({});
-  const typesFile = project.addSourceFileAtPath("./src/types.ts");
+  const typesFile = project.addSourceFileAtPath("./src/Types.ts");
   stateTuples.forEach(([filePath, typeName]: [string, string]): void => {
     const sourceFile: SourceFile = project.addSourceFileAtPath(filePath);
     const stateValues: Array<string> = collectAllStateValues(sourceFile);
@@ -833,7 +833,7 @@ const getMissingActions = async (
   filePathTuples: Array<[string, string]>,
 ): Promise<void> => {
   const project = new Project({});
-  const typesFile = project.addSourceFileAtPath("./src/types.ts");
+  const typesFile = project.addSourceFileAtPath("./src/Types.ts");
   filePathTuples.forEach(([filePath, typeName]: [string, string]): void => {
     const sourceFile: SourceFile = project.addSourceFileAtPath(filePath);
     const sliceType = typesFile.getTypeAlias(typeName);
@@ -935,7 +935,7 @@ const annotateReduxReducerFiles = async (
   filePathTuples: Array<[string, string, string]>,
 ): Promise<void> => {
   const project = new Project({});
-  const typesFile = project.addSourceFileAtPath("./src/types.ts");
+  const typesFile = project.addSourceFileAtPath("./src/Types.ts");
   filePathTuples.forEach(
     ([filePath, actionTypeName, stateTypeName]: [
       string,
@@ -1022,7 +1022,7 @@ const shiftPropertiesFromTypeXToTypeY = async (
   const sourceFile: SourceFile = project.addSourceFileAtPath(
     "./src/reducers/org.ts",
   );
-  const typesFile = project.addSourceFileAtPath("./src/types.ts");
+  const typesFile = project.addSourceFileAtPath("./src/Types.ts");
   const inFileFunctions: Set<string> = flow([
     getInFileFunctionNames,
     arrayToSet,
@@ -1311,7 +1311,7 @@ const addRecordTypeForTypeToFile =
   };
 
 // const project = new Project({});
-// const sourceFile = project.addSourceFileAtPath("src/types.ts")
+// const sourceFile = project.addSourceFileAtPath("src/Types.ts")
 // const typeAliasDecls: Array<TypeAliasDeclaration> = sourceFile.getDescendantsOfKind(SyntaxKind.TypeAliasDeclaration)
 // const x = pipe(
 //   typeAliasDecls,
@@ -1324,7 +1324,7 @@ const addRecordTypeForTypeToFile =
 //   arrayToSet
 // )
 
-// console.log(x)
+// nnconsole.log(x)
 
 const IGNORE = new Set([
   "OrgTimestampPart",
@@ -1371,11 +1371,11 @@ const createRecordTypesForTypesInFile = async (
   await typesFile.save();
 };
 
-//await createRecordTypesForTypesInFile("src/types.ts", IGNORE)
+//await createRecordTypesForTypesInFile("src/Types.ts", IGNORE)
 
 // const project = new Project({});
 
-// const typesFile = project.addSourceFileAtPath("src/types.ts");
+// const typesFile = project.addSourceFileAtPath("src/Types.ts");
 // const maybeGetProps = (node: TypeAliasDeclaration): Array<string> => {
 //   const typeLiteral = node.getFirstChildByKind(SyntaxKind.TypeLiteral)
 //   if (!typeLiteral) return []
@@ -1505,7 +1505,7 @@ const replaceMapOfTypesWithRecords = async (
     setToArray(replacements),
     sourceFile.getFullText(),
   );
-  //const newSourceFile = replaceSourceFileText(newCode, sourceFile)
+  //const newSourceFile = replaceSourceFileText(sourceFile, newCode)
   //await newSourceFile.save();
 };
 
@@ -1536,7 +1536,6 @@ const replaceMapOfTypesInPropertySignaturesWithRecords = async (
 
     if (Node.isTypeReference(propType) || Node.isUnionTypeNode(propType)) {
       const replacement: string = getReplacementForTypeNode(propType);
-      console.log(propSig.getText(), replacement);
       const newStruct = {
         ...propSig.getStructure(),
         type: replacement,
@@ -1548,4 +1547,4 @@ const replaceMapOfTypesInPropertySignaturesWithRecords = async (
   await sourceFile.save();
 };
 
-await replaceMapOfTypesInPropertySignaturesWithRecords("src/types.ts");
+await replaceMapOfTypesInPropertySignaturesWithRecords("src/Types.ts");
