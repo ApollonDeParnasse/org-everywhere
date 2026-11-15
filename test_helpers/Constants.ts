@@ -873,3 +873,5 @@ export const TESTBASESTATE = {
     activePopupsStack: Stack([null])
   }),
 };
+
+export const TESTINITIALENTRIES: string = "/file/dir1/dir2/fixtureTestFile.org";

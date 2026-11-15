@@ -7,18 +7,20 @@ import { createStore, applyMiddleware } from "redux";
 import { trim } from "lodash/fp";
 import { type RenderResult, cleanup } from "vitest-browser-react";
 import type { UserEvent } from "vitest/browser";
-import type { MapOf } from "immutable";
+import { Record } from "immutable";
 import type { OrgTable, OrgTableRow, OrgTableCell } from "../../../../Types";
 import {
   randomArrayIndex,
   threeRandomArrayIndices,
 } from "../../../../../test_helpers/TestDataGenerators";
 import multipleTables from "../../../../../test_helpers/fixtures/multiple_tables.org?raw";
+import tableWithTimestamps  from "../../../../../test_helpers/fixtures/table_with_timestamps.org?raw";
 import {
   TESTBASESTATE,
   TESTFILEPATH,
+  TESTINITIALENTRIES
 } from "../../../../../test_helpers/Constants";
-import { setup } from "../../../../../test_helpers/BrowserTestingHelpers";
+import { setup, sleep } from "../../../../../test_helpers/BrowserTestingHelpers";
 import rootReducer from "../../../../reducers/";
 import {
   setPath,
@@ -39,23 +41,21 @@ import Table from "./index";
 
 const EDITCELLCONTAINERID = "edit-cell-container";
 
-const testTableRenderer = async (): Promise<
+const testTableRenderer = async (tableFile: string = multipleTables, testHeaderIndex = 2, testDescriptionItemIndex = 1): Promise<
   [
     { user: UserEvent; screen: RenderResult },
-    MapOf<OrgTable>,
+    Record<OrgTable>,
     any,
     [string, string, string],
   ]
 > => {
-  const testHeaderIndex = 2;
-  const testDescriptionItemIndex = 1;
 
   const testStore = createStore(
     rootReducer,
     TESTBASESTATE,
     applyMiddleware(thunk),
   );
-  testStore.dispatch(parseFile(TESTFILEPATH, multipleTables));
+  testStore.dispatch(parseFile(TESTFILEPATH, tableFile));
   testStore.dispatch(setPath(TESTFILEPATH));
 
   const testState = testStore.getState();
@@ -66,6 +66,7 @@ const testTableRenderer = async (): Promise<
     testHeaderIndex,
     "id",
   ]);
+
   const testTableId = testState.org.present.getIn([
     "files",
     TESTFILEPATH,
@@ -125,7 +126,7 @@ const testTableRenderer = async (): Promise<
   const setupObj = await setup(
     <MemoryRouter
       keyLength={0}
-      initialEntries={["/file/dir1/dir2/fixtureTestFile.org"]}
+      initialEntries={[TESTINITIALENTRIES]}
     >
       <Provider store={testStore}>
         <Table props={testProps} />
@@ -146,8 +147,8 @@ describe("Table tests", async () => {
 
   test("Render table", async () => {
     const [{ screen }, testTable] = await testTableRenderer();
-    testTable.get("contents").forEach((row: MapOf<OrgTableRow>) => {
-      row.get("contents").forEach((cell: MapOf<OrgTableCell>) => {
+    testTable.get("contents").forEach((row: Record<OrgTableRow>) => {
+      row.get("contents").forEach((cell: Record<OrgTableCell>) => {
         const expectedText = trim(cell.get("rawContents"));
         expect(screen.getByText(expectedText)).toBeTruthy();
       });

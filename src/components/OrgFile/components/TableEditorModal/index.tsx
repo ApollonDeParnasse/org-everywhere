@@ -65,6 +65,7 @@ const TableEditorModal = ({ onClose }: { onClose: () => void }) => {
           <IconContext.Provider value={{ className: "fas fa-lg" }}>
             <div
               className="table-drawer__close-button"
+	      data-testid="table-drawer-close-button"
               onClick={handlePopupClose}
             >
               <FaTimes />
