@@ -1,5 +1,5 @@
 import type { Dispatch } from "redux";
-import type { ModalPage, PopupType, BulletStyle } from "../types.ts";
+import type { ModalPage, PopupType, BulletStyle } from "../Types.ts";
 import sampleContent from "../../sample.org?raw";
 import { STATIC_FILE_PREFIX } from "../lib/org_utils";
 import type {
