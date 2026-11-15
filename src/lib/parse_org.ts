@@ -31,7 +31,6 @@ import type {
   OrgTimestampPartRecord,
   OrgTimestamp,
   OrgTimestampRecord,
-  OrgTimestampType,
   OrgSimpleToken,
   OrgRecursiveToken,
   OrgMarkupType,
@@ -48,7 +47,7 @@ import type {
   OrgRawListHeaderToken,
   OrgPropertyListItem,
 } from "../Types";
-import { makeOrgTimestampPartRecord, makeOrgTimestampRecord } from "../Types";
+import { makeOrgTimestampPartRecord, makeOrgPlanningItemRecord } from "../Types";
 import { ORGCHECKBOXSTATEMAPPING } from "./Constants";
 import {
   isValidRepeaterType,
@@ -752,7 +751,7 @@ export const createOrUpdateTimestamp = ({
     timestamp,
     id: id || generateId(),
   };
-  return makeOrgTimestampRecord(orgTimestamp);
+  return makeOrgPlanningItemRecord(orgTimestamp);
 };
 
 const parsePropertyList = (

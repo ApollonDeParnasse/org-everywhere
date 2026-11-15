@@ -110,6 +110,44 @@ export const makeOrgTimestampPartRecord: ImmutableRecord.Factory<OrgTimestampPar
   ImmutableRecord(defaultOrgTimestampPartValues);
 export type OrgTimestampPartRecord = ImmutableRecord<OrgTimestampPart>;
 
+export type OrgTimestamp = {
+  id: number;
+  type: "timestamp";
+  firstTimestamp: OrgTimestampPartRecord | undefined;
+  secondTimestamp: OrgTimestampPartRecord | undefined;
+};
+const defaultOrgTimestamp: OrgTimestamp = {
+  id: generateId(),
+  type: "timestamp",
+  firstTimestamp: undefined,
+  secondTimestamp: undefined,
+};
+
+export const makeOrgTimestampRecord: ImmutableRecord.Factory<OrgTimestamp> =
+  ImmutableRecord(defaultOrgTimestamp);
+export type OrgTimestampRecord = ImmutableRecord<OrgTimestamp>;
+
+export type OrgPlanningItemType =
+  | "TIMESTAMP_TITLE"
+  | "TIMESTAMP_DESCRIPTION"
+  | "TIMESTAMP_LOG_NOTES";
+
+export type OrgPlanningItem = {
+  id: number;
+  type: OrgPlanningItemType;
+  timestamp: OrgTimestampRecord;
+};
+const defaultOrgPlanningItem: OrgPlanningItem = {
+  id: 0,
+  type: "TIMESTAMP_TITLE",
+  timestamp: makeOrgTimestampRecord(),
+};
+
+export const makeOrgPlanningItemRecord: ImmutableRecord.Factory<OrgPlanningItem> =
+  ImmutableRecord(defaultOrgPlanningItem);
+export type OrgPlanningItemRecord = ImmutableRecord<OrgPlanningItem>;
+
+
 export type OrgLinkToken = {
   type: "link";
   rawText: string;
@@ -335,59 +373,6 @@ export const makeOrgInlineMarkupRecord: ImmutableRecord.Factory<OrgInlineMarkup>
   ImmutableRecord(defaultOrgInlineMarkup);
 export type OrgInlineMarkupRecord = ImmutableRecord<OrgInlineMarkup>;
 
-
-export type OrgClockString = {
-  id: number;
-  type: "timestamp";
-  firstTimestamp: OrgTimestampPartRecord | undefined;
-  secondTimestamp: OrgTimestampPartRecord | undefined;
-};
-const defaultOrgClockString: OrgClockString = {
-  id: generateId(),
-  type: "timestamp",
-  firstTimestamp: undefined,
-  secondTimestamp: undefined,
-};
-
-export const makeOrgClockStringRecord: ImmutableRecord.Factory<OrgClockString> =
-  ImmutableRecord(defaultOrgClockString);
-export type OrgClockStringRecord = ImmutableRecord<OrgClockString>;
-
-export type OrgTimestampType =
-  | "TIMESTAMP_TITLE"
-  | "TIMESTAMP_DESCRIPTION"
-  | "TIMESTAMP_LOG_NOTES";
-
-export type OrgTimestamp = {
-  id: number;
-  type: OrgTimestampType;
-  timestamp: OrgTimestampPartRecord;
-};
-const defaultOrgTimestamp: OrgTimestamp = {
-  id: 0,
-  type: "TIMESTAMP_TITLE",
-  timestamp: makeOrgTimestampPartRecord(),
-};
-
-export const makeOrgTimestampRecord: ImmutableRecord.Factory<OrgTimestamp> =
-  ImmutableRecord(defaultOrgTimestamp);
-export type OrgTimestampRecord = ImmutableRecord<OrgTimestamp>;
-
-export type OrgPlanningItemType = "SCHEDULED" | "DEADLINE";
-
-export type OrgPlanningItem = {
-  type: OrgPlanningItemType;
-  timestamp: OrgTimestampPartRecord;
-};
-const defaultOrgPlanningItem: OrgPlanningItem = {
-  type: "SCHEDULED",
-  timestamp: makeOrgTimestampPartRecord(),
-};
-
-export const makeOrgPlanningItemRecord: ImmutableRecord.Factory<OrgPlanningItem> =
-  ImmutableRecord(defaultOrgPlanningItem);
-export type OrgPlanningItemRecord = ImmutableRecord<OrgPlanningItem>;
-
 export type OrgPropertyListItem = {
   type: "property-list-item";
   property: string;
@@ -572,12 +557,11 @@ export type OrgElement =
   | OrgFractionCookieRecord
   | OrgCookie
   | OrgInlineMarkupRecord
-  | OrgTimestampRecord
   | OrgPlanningItemRecord
-  | OrgClockStringRecord
+  | OrgTimestampRecord
   | OrgPropertyListItemRecord
   | OrgListItemRecord
-  | OrgListItemRecord
+  | OrgListRecord
   | OrgTableCellRecord
   | OrgTableRowRecord
   | OrgTableRowRecord
