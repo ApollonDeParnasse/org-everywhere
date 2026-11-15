@@ -1,3 +1,4 @@
+import { type ReadonlyNonEmptyArray } from "fp-ts/ReadonlyNonEmptyArray";
 import { map } from "lodash/fp";
 import type {
   TimestampUnit,
@@ -53,7 +54,7 @@ export const REPEATERTYPESSET: Set<string> = new Set(REPEATERTYPES);
 export const DELAYTYPES: Array<DelayType> = ["-", "--"];
 export const DELAYTYPESSET: Set<string> = new Set(DELAYTYPES);
 
-export const ORGTIMESTAMPDATEKEYNAMES: Array<string> = [
+export const ORGTIMESTAMPDATEKEYNAMES: ReadonlyNonEmptyArray<string> = [
   "year",
   "month",
   "day",
