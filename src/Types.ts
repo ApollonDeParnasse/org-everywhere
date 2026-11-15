@@ -1,6 +1,7 @@
 import { List, Set, Map } from "immutable";
 import { Record as ImmutableRecord, type MapOf } from "immutable";
 import type { ActionTypes } from "redux-undo";
+import generateId from "./lib/id_generator";
 
 export type StartOrEnd = "start" | "end";
 
@@ -260,7 +261,7 @@ export type OrgLink = {
   contents: OrgLinkContentsRecord;
 };
 const defaultOrgLink: OrgLink = {
-  id: 0,
+  id: generateId(),
   type: "link",
   contents: makeOrgLinkContentsRecord(),
 };
@@ -276,7 +277,7 @@ export type OrgLink2 = {
   content: string;
 };
 const defaultOrgLink2: OrgLink2 = {
-  id: 0,
+  id: generateId(),
   type: "url",
   content: "",
 };
@@ -291,7 +292,7 @@ export type OrgPercentageCookie = {
   percentage: string | undefined;
 };
 const defaultOrgPercentageCookie: OrgPercentageCookie = {
-  id: 0,
+  id: generateId(),
   type: "percentage-cookie",
   percentage: undefined,
 };
@@ -306,7 +307,7 @@ export type OrgFractionCookie = {
   fraction: List<string | undefined>;
 };
 const defaultOrgFractionCookie: OrgFractionCookie = {
-  id: 0,
+  id: generateId(),
   type: "fraction-cookie",
   fraction: List(),
 };
@@ -324,7 +325,7 @@ export type OrgInlineMarkup = {
   markupType: OrgMarkupType | undefined;
 };
 const defaultOrgInlineMarkup: OrgInlineMarkup = {
-  id: 0,
+  id: generateId(),
   type: "inline-markup",
   content: "",
   markupType: undefined,
@@ -341,7 +342,7 @@ export type OrgClockString = {
   secondTimestamp: OrgTimestampPart | undefined;
 };
 const defaultOrgClockString: OrgClockString = {
-  id: 0,
+  id: generateId(),
   type: "timestamp",
   firstTimestamp: undefined,
   secondTimestamp: undefined,
@@ -396,7 +397,7 @@ const defaultOrgPropertyListItem: OrgPropertyListItem = {
   type: "property-list-item",
   property: "",
   value: List(),
-  id: 0,
+  id: generateId(),
 };
 
 export const makeOrgPropertyListItemRecord: ImmutableRecord.Factory<OrgPropertyListItem> =
@@ -414,7 +415,7 @@ export type OrgListItem = {
 };
 const defaultOrgListItem: OrgListItem = {
   type: "list-item",
-  id: 0,
+  id: generateId(),
   titleLine: List(),
   contents: undefined,
   forceNumber: undefined,
@@ -436,7 +437,7 @@ export type OrgList = {
 };
 const defaultOrgList: OrgList = {
   type: "list",
-  id: 0,
+  id: generateId(),
   items: List(),
   bulletCharacter: "",
   numberTerminatorCharacter: undefined,
@@ -454,7 +455,7 @@ export type OrgTableCell = {
   rawContents: string;
 };
 const defaultOrgTableCell: OrgTableCell = {
-  id: 0,
+  id: generateId(),
   type: "table-cell",
   contents: List(),
   rawContents: "",
@@ -470,7 +471,7 @@ export type OrgTableRow = {
   contents: List<OrgTableCellRecord>;
 };
 const defaultOrgTableRow: OrgTableRow = {
-  id: 0,
+  id: generateId(),
   type: "table-row",
   contents: List(),
 };
@@ -486,7 +487,7 @@ export type OrgTable = {
   columnProperties: List<any>;
 };
 const defaultOrgTable: OrgTable = {
-  id: 0,
+  id: generateId(),
   type: "table",
   contents: List(),
   columnProperties: List(),
@@ -541,7 +542,7 @@ const defaultOrgHeadline: OrgHeadline = {
   rawDescription: "",
   description: List(),
   opened: false,
-  id: 0,
+  id: generateId(),
   nestingLevel: 0,
   planningItems: List(),
   propertyListItems: List(),
@@ -744,7 +745,7 @@ export type FileSetting = {
   includeInTasklist: boolean;
 };
 const defaultFileSetting: FileSetting = {
-  id: 0,
+  id: generateId(),
   path: "",
   loadOnStartup: false,
   includeInAgenda: false,
@@ -1421,7 +1422,7 @@ export type OrgCaptureTemplate = {
   template: string;
 };
 const defaultOrgCaptureTemplate: OrgCaptureTemplate = {
-  id: 0,
+  id: generateId(),
   description: "",
   letter: "",
   iconName: "",
