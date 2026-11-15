@@ -390,7 +390,7 @@ export type OrgPlanningItemRecord = ImmutableRecord<OrgPlanningItem>;
 export type OrgPropertyListItem = {
   type: "property-list-item";
   property: string;
-  value: List<OrgTextRecord | OrgTimestampRecord | undefined>;
+  value: List<string | OrgTimestampRecord | undefined>;
   id: number;
 };
 const defaultOrgPropertyListItem: OrgPropertyListItem = {
@@ -448,10 +448,16 @@ export const makeOrgListRecord: ImmutableRecord.Factory<OrgList> =
   ImmutableRecord(defaultOrgList);
 export type OrgListRecord = ImmutableRecord<OrgList>;
 
+export type OrgTableCellValue =
+  | OrgTextRecord
+  | OrgInlineMarkupRecord
+  | OrgLinkRecord
+  | OrgTimestampRecord;
+
 export type OrgTableCell = {
   id: number;
   type: "table-cell";
-  contents: List<string | OrgInlineMarkupRecord>;
+  contents: List<OrgTableCellValue>;
   rawContents: string;
 };
 const defaultOrgTableCell: OrgTableCell = {
@@ -465,10 +471,12 @@ export const makeOrgTableCellRecord: ImmutableRecord.Factory<OrgTableCell> =
   ImmutableRecord(defaultOrgTableCell);
 export type OrgTableCellRecord = ImmutableRecord<OrgTableCell>;
 
+export type OrgTableRowValue = List<OrgTableCellRecord> | "hline";
+
 export type OrgTableRow = {
   id: number;
   type: "table-row";
-  contents: List<OrgTableCellRecord>;
+  contents: OrgTableRowValue;
 };
 const defaultOrgTableRow: OrgTableRow = {
   id: generateId(),
@@ -484,12 +492,14 @@ export type OrgTable = {
   id: number;
   type: "table";
   contents: List<OrgTableRowRecord>;
+  rawContents: string;
   columnProperties: List<any>;
 };
 const defaultOrgTable: OrgTable = {
   id: generateId(),
   type: "table",
   contents: List(),
+  rawContents: "",
   columnProperties: List(),
 };
 
