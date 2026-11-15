@@ -230,70 +230,6 @@ export const zipAdd = zipWith<number, number, number>(add);
 export const zipChunk = zipWith(chunk);
 export const spreadZipChunk = spread(zipChunk);
 
-export const zipAllAndTransformXArrayWithY = curry(
-  <T, V>(
-    [getter, transformer]: [
-      (arg: ReadonlyNonEmptyArray<T>) => T,
-      (arg: ReadonlyNonEmptyArray<T>) => V,
-    ],
-    array: Array<Array<T>>,
-  ): V => {
-    return flow([zipAll, getter, transformer])(array);
-  },
-);
-
-export const zipAllAndGetFirstArray = zipAllAndTransformXArrayWithY([
-  first,
-  identity,
-]);
-export const zipAllAndGetInitial = zipAllAndTransformXArrayWithY([
-  initial,
-  identity,
-]);
-export const zipAllAndGetSecondArray = zipAllAndTransformXArrayWithY([
-  property([1]),
-  identity,
-]);
-export const zipAllAndGetLastArray = zipAllAndTransformXArrayWithY([
-  last,
-  identity,
-]);
-
-export const zipAllAndGetSumOfFirstArray = zipAllAndTransformXArrayWithY([
-  first,
-  sum,
-]);
-export const zipAllAndGetSumOfSecondArray = zipAllAndTransformXArrayWithY([
-  property([1]),
-  sum,
-]);
-export const zipAllAndGetSumOfLastArray = zipAllAndTransformXArrayWithY([
-  last,
-  sum,
-]);
-
-export const zipAllAndGetMinOfFirstArray = zipAllAndTransformXArrayWithY([
-  first,
-  min,
-]);
-export const zipAllAndGetMinOfSecondArray = zipAllAndTransformXArrayWithY([
-  property([1]),
-  min,
-]);
-export const zipAllAndGetMinOfLastArray = zipAllAndTransformXArrayWithY([
-  last,
-  min,
-]);
-
-export const zipAllAndGetSizeOfFirstArray = zipAllAndTransformXArrayWithY([
-  first,
-  size,
-]);
-
-export const zipAllAndGetFirstArrayAsSet = zipAllAndTransformXArrayWithY([
-  first,
-  convertToSet,
-]);
 
 export const convertConcatenatedArraysIntoSet = flow([concat, convertToSet]);
 export const convertFlattenedArrayIntoSet = flow([flatten, convertToSet]);
@@ -349,81 +285,9 @@ export const addPlusOne = curry((intOne: number, intTwo: number) =>
   flow([add, addOne])(intOne, intTwo),
 );
 export const spreadThenSubtract = spread(subtract);
-export const reverseThenSpreadSubtract = flow([reverse, spreadThenSubtract]);
 export const mod = curry<number, number, number>(
   (divisor: number, dividend: number): number => dividend % divisor,
 );
-
-export const getBaseLog = curry((baseLog: number, of: number) => {
-  return Math.log(of) / Math.log(baseLog);
-});
-
-export const accumulate = curry(
-  <T>(
-    [func, initial]: [Function, T],
-    array: ReadonlyNonEmptyArray<T>,
-  ): ReadonlyNonEmptyArray<T> => {
-    return reduce(
-      (
-        previous: ReadonlyNonEmptyArray<T>,
-        current: T,
-      ): ReadonlyNonEmptyArray<T> => {
-        return concat(previous, func(current, last(previous) || initial));
-      },
-      [],
-      array,
-    );
-  },
-);
-
-export const getRunningSumOfList = accumulate([add, 0]);
-export const multiplyAccumulate = accumulate([multiply, 1]);
-export const spreadMultiplyAccumulate = flow([multiplyAccumulate, last]);
-
-export const adjustRangeByPercentage = curry(
-  (range: [number, number], percentage: number) => {
-    return map(flow([multiply(percentage), floor]))(range);
-  },
-);
-
-export const normalizeArrayOfNumbers = (
-  percentages: Array<number>,
-): Array<number> => {
-  const sumOfPercentages: number = sum(percentages);
-  return map((percent: number): number => percent / sumOfPercentages)(
-    percentages,
-  );
-};
-
-export const weightedMean = curry(
-  (arrWeights: Array<number>, arrValues: Array<number>): number => {
-    return flow([
-      normalizeArrayOfNumbers,
-      over([flow([zipWith(multiply, arrValues), sum]), sum]),
-      ([totalOfValues, totalOfWeights]: [number, number]) =>
-        totalOfValues / totalOfWeights,
-    ])(arrWeights);
-  },
-);
-
-export const weightedRandom = <T>([weights, items]: [
-  Array<number>,
-  Array<T>,
-]): T => {
-  return flow([
-    normalizeArrayOfNumbers,
-    getRunningSumOfList,
-    max,
-    multiply(Math.random()),
-    (randomNumber: number): number =>
-      findIndex((weight: number) => weight >= randomNumber)(weights),
-    (randomIndex: number): T => items.at(randomIndex),
-  ])(weights);
-};
-
-export const sumOfAnArithmeticSeries = (lastNumberInSeries: number): number => {
-  return lastNumberInSeries * ((lastNumberInSeries + 1) / 2);
-};
 
 export const simpleModularArithmetic = curry(
   (
