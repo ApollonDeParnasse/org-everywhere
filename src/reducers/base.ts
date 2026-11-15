@@ -1,4 +1,4 @@
-import { List, Map, fromJS, type MapOf, Set } from "immutable";
+import { List, Map, fromJS, type MapOf, Set, Stack } from "immutable";
 import type {
   BaseState,
   BaseAction,
@@ -8,7 +8,9 @@ import type {
   PopupType,
   AgendaTimeframe,
   FinderTab,
+  PopupRecord
 } from "../Types";
+import { makePopupRecord } from "../Types"
 import { applyCategorySettingsFromConfig } from "../util/settings_persister";
 
 const setLoadingMessage = (
@@ -257,12 +259,14 @@ const activatePopup = (
     popupType: PopupType;
     data: Record<string, string>;
   },
+  doNotAddToStack: boolean
 ): MapOf<BaseState> => {
   const { data, popupType } = action;
 
   // Remember active popup in URL state for popups that are uniquely
   // identifiable (aka not related to a single header like tags,
   // properties or timestamps).
+  // Why?
   if (["search", "task-list", "agenda"].includes(popupType)) {
     window.history.replaceState(
       {},
@@ -271,14 +275,24 @@ const activatePopup = (
     );
   }
 
-  // fix later, should not use fromJS here
-  return state.set(
-    "activePopup",
-    fromJS({
+
+  const newPopupRecord = makePopupRecord(fromJS({
       type: popupType,
       data,
-    }),
-  );
+  }))
+
+
+  const updatedState = state.set(
+    "activePopup",
+    newPopupRecord
+  )
+
+  // reactivate a popup that was in the stack
+  if (doNotAddToStack) {
+    return updatedState
+  }
+  // add a new popup to the stack
+  return updatedState.update("activePopupsStack", (stack: Stack<PopupRecord | null>): Stack<PopupRecord | null> => stack.push(newPopupRecord))
 };
 
 const closePopup = (state: MapOf<BaseState>): MapOf<BaseState> => {
@@ -287,7 +301,29 @@ const closePopup = (state: MapOf<BaseState>): MapOf<BaseState> => {
     document.title,
     window.location.pathname + window.location.search,
   );
-  return state.set("activePopup", null);
+
+  // remove the popup from the stack
+  const updatedState: MapOf<BaseState> = state.update("activePopupsStack", (stack: Stack<PopupRecord | null>): Stack<PopupRecord | null> => stack.pop())
+
+
+
+  // check to see if the popup we just closed was nested
+  const previousPopup = updatedState.get("activePopupsStack").first()
+  // if not, do nothing
+  if (!previousPopup) {
+    return updatedState.set("activePopup", null);
+  }
+
+  // otherwise, reactivate the old popup
+  const nextState: MapOf<BaseState> = state.update("activePopupsStack", (stack: Stack<PopupRecord | null>): Stack<PopupRecord | null> => stack.pop())
+
+  return activatePopup(nextState, {
+    type: "ACTIVATE_POPUP",
+    popupType: previousPopup.get("type"),
+    data: previousPopup.get("data"),
+  },
+    true
+  )
 };
 
 const setIsLoading = (
