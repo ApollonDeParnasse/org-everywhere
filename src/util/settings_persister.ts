@@ -1,14 +1,13 @@
-import { Map, List, Set, fromJS } from "immutable";
+import { Map, List, Set, fromJS, Stack } from "immutable";
 import { debounce, fromPairs } from "lodash";
-
 import { getOpenHeaderPaths } from "../lib/org_utils";
-
 import { restoreBaseSettings } from "../actions/base";
 import { restoreCaptureSettings } from "../actions/capture";
 import { restoreFileSettings } from "../actions/org";
-
 import generateId from "../lib/id_generator";
 import { loadFilesFromLocalStorage } from "./file_persister";
+import type { PopupRecord } from "../Types";
+
 
 export const localStorageAvailable = (() => {
   try {
@@ -290,15 +289,15 @@ const getInitialStateWithDefaultValues = (): {
   syncBackend: Map<unknown, unknown>;
   org: {
     past: never[];
-    present: import("immutable").MapOf<{
+    present: MapOf<{
       files: Map<unknown, unknown>;
       fileSettings: never[];
       opennessState: Map<unknown, unknown>;
-      search: import("immutable").MapOf<{
+      search: MapOf<{
         searchFilter: string;
         searchFilterExpr: never[];
       }>;
-      bookmarks: import("immutable").MapOf<{
+      bookmarks: MapOf<{
         search: List<unknown>;
         "task-list": List<unknown>;
         refile: List<unknown>;
@@ -306,9 +305,10 @@ const getInitialStateWithDefaultValues = (): {
     }>;
     future: never[];
   };
-  base: import("immutable").MapOf<{
+  base: MapOf<{
     isLoading: Set<unknown>;
     finderTab: string;
+    activePopupsStack: Stack<PopupRecord | null>
   }>;
   capture: Map<unknown, unknown>;
 } => {
@@ -332,7 +332,7 @@ const getInitialStateWithDefaultValues = (): {
       }),
       future: [],
     },
-    base: Map({ isLoading: Set(), finderTab: "Search" }),
+    base: Map({ isLoading: Set(), finderTab: "Search", activePopupsStack: Stack([null]) }),
     capture: Map(),
   };
 

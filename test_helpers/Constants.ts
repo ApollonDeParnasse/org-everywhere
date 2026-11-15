@@ -5,7 +5,7 @@ import {
   none as optionNone,
   some as optionSome,
 } from "fp-ts/Option";
-import { Map, Set as ImmutableSet, fromJS, List } from "immutable";
+import { Map, Set as ImmutableSet, fromJS, List, Stack } from "immutable";
 import { unfold } from "../src/util/transformers";
 import type {
   RepeaterUnit,
@@ -870,5 +870,6 @@ export const TESTBASESTATE = {
     finderTab: "Search",
     agendaTimeframe: "Week",
     preferEditRawValues: false,
+    activePopupsStack: Stack([null])
   }),
 };
