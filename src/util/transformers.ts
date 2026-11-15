@@ -486,7 +486,7 @@ export const addOneYear = addYears(1);
 export const isUpperAlphaCharacter = (x: string): boolean => !!x.match(/[A-Z]/);
 export const everyCharacterIsUpperAlpha = every(isUpperAlphaCharacter);
 
-export const reduceReplaceAll = (
+export const reduceRemoveAll = (
   valuesToReplace: ReadonlyNonEmptyArray<string>,
   strToEdit: string,
 ): string => {
@@ -498,6 +498,38 @@ export const reduceReplaceAll = (
     valuesToReplace,
   );
 };
+
+export const reduceReplaceAll = curry((
+  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
+  strToEdit: string,
+): string => {
+  return reduce(
+    (
+      currStrToEdit: string,
+      [valueToReplace, replacement]: [string, string],
+    ): string => {
+      return currStrToEdit.replaceAll(valueToReplace, replacement);
+    },
+    strToEdit,
+    valuesToReplace,
+  );
+});
+
+export const reduceReplaceAllWithFunctions = curry((
+  valuesToReplace: ReadonlyNonEmptyArray<[string, (substring: string, ...args: any[]) => string]>,
+  strToEdit: string,
+): string => {
+  return reduce(
+    (
+      currStrToEdit: string,
+      [valueToReplace, replacement]: [string, (substring: string, ...args: any[]) => string],
+    ): string => {
+      return currStrToEdit.replaceAll(valueToReplace, replacement);
+    },
+    strToEdit,
+    valuesToReplace,
+  );
+});
 
 export const liftA2 =
   <A, B, C>(f: (a: A) => (b: B) => C) =>
