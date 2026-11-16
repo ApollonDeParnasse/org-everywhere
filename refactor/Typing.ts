@@ -709,7 +709,7 @@ export const annotateAllDeclarations = async (
     sourceFile.organizeImports();
   })(filePaths);
   await project.save();
-  return project
+  return project;
 };
 
 //await annotateAllActionDispatcherReturnValues([["./src/actions/sync_backend.ts", "SyncBackendAction"]])

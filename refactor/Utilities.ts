@@ -57,55 +57,64 @@ export const reduceRemoveAll = (
   );
 };
 
-export const reduceReplace = curry((
-  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
-  strToEdit: string,
-): string => {
-  return reduce(
-    (
-      currStrToEdit: string,
-      [valueToReplace, replacement]: [string, string],
-    ): string => {
-      return currStrToEdit.replace(valueToReplace, replacement);
-    },
-    strToEdit,
-    valuesToReplace,
-  );
-});
+export const reduceReplace = curry(
+  (
+    valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
+    strToEdit: string,
+  ): string => {
+    return reduce(
+      (
+        currStrToEdit: string,
+        [valueToReplace, replacement]: [string, string],
+      ): string => {
+        return currStrToEdit.replace(valueToReplace, replacement);
+      },
+      strToEdit,
+      valuesToReplace,
+    );
+  },
+);
 
-export const reduceReplaceAll = curry((
-  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
-  strToEdit: string,
-): string => {
-  return reduce(
-    (
-      currStrToEdit: string,
-      [valueToReplace, replacement]: [string, string],
-    ): string => {
-      return currStrToEdit.replaceAll(valueToReplace, replacement);
-    },
-    strToEdit,
-    valuesToReplace,
-  );
-});
+export const reduceReplaceAll = curry(
+  (
+    valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
+    strToEdit: string,
+  ): string => {
+    return reduce(
+      (
+        currStrToEdit: string,
+        [valueToReplace, replacement]: [string, string],
+      ): string => {
+        return currStrToEdit.replaceAll(valueToReplace, replacement);
+      },
+      strToEdit,
+      valuesToReplace,
+    );
+  },
+);
 
-export const reduceReplaceAllWithFunctions = curry((
-  valuesToReplace: ReadonlyNonEmptyArray<[string | RegExp, (substring: string, ...args: any[]) => string]>,
-  strToEdit: string,
-): string => {
-  return reduce(
-    (
-      currStrToEdit: string,
-      [valueToReplace, replacement]: [string | RegExp, (substring: string, ...args: any[]) => string],
-    ): string => {
-      return currStrToEdit.replaceAll(valueToReplace, replacement);
-    },
-    strToEdit,
-    valuesToReplace,
-  );
-});
-
-
+export const reduceReplaceAllWithFunctions = curry(
+  (
+    valuesToReplace: ReadonlyNonEmptyArray<
+      [string | RegExp, (substring: string, ...args: any[]) => string]
+    >,
+    strToEdit: string,
+  ): string => {
+    return reduce(
+      (
+        currStrToEdit: string,
+        [valueToReplace, replacement]: [
+          string | RegExp,
+          (substring: string, ...args: any[]) => string,
+        ],
+      ): string => {
+        return currStrToEdit.replaceAll(valueToReplace, replacement);
+      },
+      strToEdit,
+      valuesToReplace,
+    );
+  },
+);
 
 export const runCodeFixesOnSourceFile = (
   sourceFile: SourceFile,
@@ -145,29 +154,29 @@ export const functionDeclarationToArrowFuncString = (
   return arrowFunc.toString();
 };
 
-export const replaceSourceFileText = curry((
-  sourceFile: SourceFile,
-  newText: string,
-): SourceFile => {
-  const newStruct: SourceFileStructure = {
-    ...sourceFile.getStructure(),
-    statements: newText,
-  };
-  sourceFile.set(newStruct);
-  return sourceFile;
-})
+export const replaceSourceFileText = curry(
+  (sourceFile: SourceFile, newText: string): SourceFile => {
+    const newStruct: SourceFileStructure = {
+      ...sourceFile.getStructure(),
+      statements: newText,
+    };
+    sourceFile.set(newStruct);
+    return sourceFile;
+  },
+);
 
-export const reduceReplaceAllInSourceFile = curry((
-  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
-  sourceFile: SourceFile,
-): SourceFile => {
-  return pipe(
-    sourceFile.getText(),
-    reduceReplaceAll(valuesToReplace),
-    replaceSourceFileText(sourceFile)
-  )
-});
-
+export const reduceReplaceAllInSourceFile = curry(
+  (
+    valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
+    sourceFile: SourceFile,
+  ): SourceFile => {
+    return pipe(
+      sourceFile.getText(),
+      reduceReplaceAll(valuesToReplace),
+      replaceSourceFileText(sourceFile),
+    );
+  },
+);
 
 export const formatText = async (text: string): Promise<string> =>
   format(text, { parser: "typescript" });
@@ -215,4 +224,5 @@ export const createNewObjectLiteralExpression = createNewXExpression(
   SyntaxKind.ObjectLiteralExpression,
 );
 
-export const camelToSnakeCase = (e: string) => e.replace(/([A-Z])/g, (_, c) => `_${c.toLowerCase()}`);
+export const camelToSnakeCase = (e: string) =>
+  e.replace(/([A-Z])/g, (_, c) => `_${c.toLowerCase()}`);

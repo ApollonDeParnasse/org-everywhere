@@ -35,7 +35,11 @@ import {
 } from "lodash/fp";
 
 import { pipe } from "fp-ts/function";
-import { type ReadonlyNonEmptyArray, flap, zip } from "fp-ts/ReadonlyNonEmptyArray";
+import {
+  type ReadonlyNonEmptyArray,
+  flap,
+  zip,
+} from "fp-ts/ReadonlyNonEmptyArray";
 import {
   curriedSetRecord,
   curriedGetFromRecord,
@@ -54,7 +58,7 @@ import type {
   RepeaterUnit,
   StartOrEnd,
   TimestampArgs,
-  DelayUnit
+  DelayUnit,
 } from "../Types";
 import { makeOrgTimestampPartRecord } from "../Types";
 import {
@@ -157,13 +161,11 @@ export const subtractTimestampUnitFromDate = (
   }
 };
 
-export const getTimestampPartsFromDateWithKeyNames = (date: Date): ReadonlyArray<readonly [string, string]>  => {
-  return pipe(
-    date,
-    getTimestampPartsFromDate,
-    zip(ORGTIMESTAMPDATEKEYNAMES),
-  );
-}
+export const getTimestampPartsFromDateWithKeyNames = (
+  date: Date,
+): ReadonlyArray<readonly [string, string]> => {
+  return pipe(date, getTimestampPartsFromDate, zip(ORGTIMESTAMPDATEKEYNAMES));
+};
 
 // Validators
 export const isValidRepeaterUnit = (
@@ -729,12 +731,12 @@ export const dateDuration = (
   return intervalStart > intervalEnd ? `-${durationString}` : durationString;
 };
 
-export const dateDurationForClockString = (intervalStart: Date, intervalEnd: Date): string => {
-  return pipe(
-    dateDuration(intervalStart, intervalEnd),
-    padCharsStart(" ", 5),
-  );
-}
+export const dateDurationForClockString = (
+  intervalStart: Date,
+  intervalEnd: Date,
+): string => {
+  return pipe(dateDuration(intervalStart, intervalEnd), padCharsStart(" ", 5));
+};
 
 export const createTimestampDuration =
   (func: (intervalStart: Date, intervalEnd: Date) => string) =>

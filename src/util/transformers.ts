@@ -200,7 +200,7 @@ export const unfoldAndTransformRangeChunkN = curry(
       add(rangeStart),
       (valueToAdd: number) =>
         unfold(flow([add(valueToAdd), transformer]), chunkSize),
-    )
+    );
   },
 );
 
@@ -229,7 +229,6 @@ export const zipAdd = zipWith<number, number, number>(add);
 
 export const zipChunk = zipWith(chunk);
 export const spreadZipChunk = spread(zipChunk);
-
 
 export const convertConcatenatedArraysIntoSet = flow([concat, convertToSet]);
 export const convertFlattenedArrayIntoSet = flow([flatten, convertToSet]);
@@ -363,37 +362,46 @@ export const reduceRemoveAll = (
   );
 };
 
-export const reduceReplaceAll = curry((
-  valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
-  strToEdit: string,
-): string => {
-  return reduce(
-    (
-      currStrToEdit: string,
-      [valueToReplace, replacement]: [string, string],
-    ): string => {
-      return currStrToEdit.replaceAll(valueToReplace, replacement);
-    },
-    strToEdit,
-    valuesToReplace,
-  );
-});
+export const reduceReplaceAll = curry(
+  (
+    valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
+    strToEdit: string,
+  ): string => {
+    return reduce(
+      (
+        currStrToEdit: string,
+        [valueToReplace, replacement]: [string, string],
+      ): string => {
+        return currStrToEdit.replaceAll(valueToReplace, replacement);
+      },
+      strToEdit,
+      valuesToReplace,
+    );
+  },
+);
 
-export const reduceReplaceAllWithFunctions = curry((
-  valuesToReplace: ReadonlyNonEmptyArray<[string, (substring: string, ...args: any[]) => string]>,
-  strToEdit: string,
-): string => {
-  return reduce(
-    (
-      currStrToEdit: string,
-      [valueToReplace, replacement]: [string, (substring: string, ...args: any[]) => string],
-    ): string => {
-      return currStrToEdit.replaceAll(valueToReplace, replacement);
-    },
-    strToEdit,
-    valuesToReplace,
-  );
-});
+export const reduceReplaceAllWithFunctions = curry(
+  (
+    valuesToReplace: ReadonlyNonEmptyArray<
+      [string, (substring: string, ...args: any[]) => string]
+    >,
+    strToEdit: string,
+  ): string => {
+    return reduce(
+      (
+        currStrToEdit: string,
+        [valueToReplace, replacement]: [
+          string,
+          (substring: string, ...args: any[]) => string,
+        ],
+      ): string => {
+        return currStrToEdit.replaceAll(valueToReplace, replacement);
+      },
+      strToEdit,
+      valuesToReplace,
+    );
+  },
+);
 
 export const liftA2 =
   <A, B, C>(f: (a: A) => (b: B) => C) =>

@@ -18,7 +18,7 @@ import {
   partial,
   zipObject,
   isArray,
-  uniq
+  uniq,
 } from "lodash/fp";
 import { pipe, identity } from "fp-ts/function";
 import { mapFst, fst } from "fp-ts/Tuple";
@@ -65,7 +65,7 @@ import {
   makeOrgTableCellRecord,
   makeOrgTableRowRecord,
   makeOrgTableRecord,
-  makeOrgTextRecord
+  makeOrgTextRecord,
 } from "../src/Types";
 import {
   unfold,
@@ -396,26 +396,28 @@ export const plusRandomNumberBetweenZeroAnd100 = plusRandomNumberInRange([
   0, 100,
 ]);
 
-export const fcOneRandomArrayIndexAsInteger =
-  <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): number => {
-    return pipe(
-      array,
-      size,
-      (arraySize: number): [number, number] => [0, arraySize],
-      fcGenRandomIntegerInRange(fcGen),
-    );
-  }
+export const fcOneRandomArrayIndexAsInteger = <T>(
+  fcGen: fc.GeneratorValue,
+  array: ReadonlyNonEmptyArray<T>,
+): number => {
+  return pipe(
+    array,
+    size,
+    (arraySize: number): [number, number] => [0, arraySize],
+    fcGenRandomIntegerInRange(fcGen),
+  );
+};
 
 export const curriedFCOneRandomArrayIndexAsInteger =
-  (fcGen: fc.GeneratorValue) => <T>(array: ReadonlyNonEmptyArray<T>): number => {
+  (fcGen: fc.GeneratorValue) =>
+  <T>(array: ReadonlyNonEmptyArray<T>): number => {
     return pipe(
       array,
       size,
       (arraySize: number): [number, number] => [0, arraySize],
       fcGenRandomIntegerInRange(fcGen),
     );
-  }
-
+  };
 
 export const fcGenRandomItemFromArrayWithIndex = <T>(
   fcGen: fc.GeneratorValue,
@@ -424,7 +426,7 @@ export const fcGenRandomItemFromArrayWithIndex = <T>(
   return pipe(
     testArray,
     curriedFCOneRandomArrayIndexAsInteger(fcGen),
-    (index: number): [T, number] => [testArray[index], index]
+    (index: number): [T, number] => [testArray[index], index],
   );
 };
 
@@ -434,7 +436,7 @@ export const curriedFCGenRandomItemFromArrayWithIndex =
     return pipe(
       testArray,
       fcOneRandomArrayIndexAsInteger(fcGen),
-      (index: number): [T, number] => [testArray[index], index]
+      (index: number): [T, number] => [testArray[index], index],
     );
   };
 
@@ -478,23 +480,28 @@ export const fcCallRandomFCGenWithTwoArgs = <A, B, C>(
   return arrayOfFCGens[index](argOne, argTwo, fcGen);
 };
 
-export const fcGenRandomArrayChunkSize =
-  <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): number => {
-    return fcGenRandomIntegerInRange(fcGen, [1, size(array)]);
-  }
+export const fcGenRandomArrayChunkSize = <T>(
+  fcGen: fc.GeneratorValue,
+  array: ReadonlyNonEmptyArray<T>,
+): number => {
+  return fcGenRandomIntegerInRange(fcGen, [1, size(array)]);
+};
 
+export const fcGenRandomArrayChunkOfRandomSize = <T>(
+  fcGen: fc.GeneratorValue,
+  array: ReadonlyNonEmptyArray<T>,
+): ReadonlyNonEmptyArray<T> => {
+  const chunkSize = fcGenRandomArrayChunkSize(fcGen, array);
+  return fcGetRandomArrayChunk(fcGen, [array, chunkSize]);
+};
 
-export const fcGenRandomArrayChunkOfRandomSize =
-  <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): ReadonlyNonEmptyArray<T> => {
-    const chunkSize = fcGenRandomArrayChunkSize(fcGen, array);
-    return fcGetRandomArrayChunk(fcGen, [array, chunkSize]);
-  }
-
-export const fcGenUniqueRandomArrayChunkOfRandomSize = <T>(fcGen: fc.GeneratorValue, array: ReadonlyNonEmptyArray<T>): ReadonlyNonEmptyArray<T> => {
+export const fcGenUniqueRandomArrayChunkOfRandomSize = <T>(
+  fcGen: fc.GeneratorValue,
+  array: ReadonlyNonEmptyArray<T>,
+): ReadonlyNonEmptyArray<T> => {
   const chunkSize = fcGenRandomArrayChunkSize(fcGen, array);
   return pipe(fcGetRandomArrayChunk(fcGen, [array, chunkSize]), uniq);
-}
-
+};
 
 export const fcUnfoldRandomRangeChunk = curry(
   <T>(
@@ -1808,7 +1815,8 @@ export const fcGenOrgTableWithHlines = (
     intersperseWith(
       (): OrgTableRowRecord => createTestOrgTableRowRecord("hline"),
     ),
-    (rows: ReadonlyNonEmptyArray<OrgTableRowRecord>): OrgTableRecord => createTestOrgTableRecord(rows, table),
+    (rows: ReadonlyNonEmptyArray<OrgTableRowRecord>): OrgTableRecord =>
+      createTestOrgTableRecord(rows, table),
   );
 
   return [table, tableRecord, tableValues];
@@ -1846,9 +1854,9 @@ export const defaultCreateRandomFCGenOrgTableGenerator =
         mod(columnCount),
         (index: number): [OrgTableCellValue, string] => [
           makeOrgTextRecord({
-	    contents:cellValues[index],
-	    type: "text"
-	  }),
+            contents: cellValues[index],
+            type: "text",
+          }),
           cellValues[index],
         ],
       );

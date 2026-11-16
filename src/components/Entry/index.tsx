@@ -1,10 +1,6 @@
 import classNames from "classnames";
 import { List, Set } from "immutable";
-import React, {
-    Fragment,
-    useEffect,
-    useRef,
-} from "react";
+import React, { Fragment, useEffect, useRef } from "react";
 import { connect, useDispatch } from "react-redux";
 import { Redirect, Route, Switch, withRouter } from "react-router-dom";
 import { sync } from "../../actions/org";
@@ -47,9 +43,8 @@ const renderFileBrowser = ({
   return <FileBrowser path={path} />;
 };
 
-
 const Entry = (props) => {
-    const dispatch = useDispatch()
+  const dispatch = useDispatch();
 
   const renderFile = ({
     match: {
@@ -61,12 +56,14 @@ const Entry = (props) => {
     }
     if (
       props.path &&
-	!props.path.startsWith(STATIC_FILE_PREFIX) &&
-	props.path !== path
+      !props.path.startsWith(STATIC_FILE_PREFIX) &&
+      props.path !== path
     ) {
-      dispatch(sync({
-        path: props.path,
-      }));
+      dispatch(
+        sync({
+          path: props.path,
+        }),
+      );
       return <Redirect push to={"/file" + props.path} />;
     } else {
       return (
@@ -90,9 +87,11 @@ const Entry = (props) => {
 
       props.filesToLoad.forEach((path) => dispatch(downloadFile(path)));
       props.filesToSync.forEach((path) =>
-        dispatch(sync({
-          path,
-        })),
+        dispatch(
+          sync({
+            path,
+          }),
+        ),
       );
     } else {
       shouldPromptWhenLeaving()

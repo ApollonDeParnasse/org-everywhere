@@ -14,13 +14,16 @@ import {
   threeRandomArrayIndices,
 } from "../../../../../test_helpers/TestDataGenerators";
 import multipleTables from "../../../../../test_helpers/fixtures/multiple_tables.org?raw";
-import tableWithTimestamps  from "../../../../../test_helpers/fixtures/table_with_timestamps.org?raw";
+import tableWithTimestamps from "../../../../../test_helpers/fixtures/table_with_timestamps.org?raw";
 import {
   TESTBASESTATE,
   TESTFILEPATH,
-  TESTINITIALENTRIES
+  TESTINITIALENTRIES,
 } from "../../../../../test_helpers/Constants";
-import { setup, sleep } from "../../../../../test_helpers/BrowserTestingHelpers";
+import {
+  setup,
+  sleep,
+} from "../../../../../test_helpers/BrowserTestingHelpers";
 import rootReducer from "../../../../reducers/";
 import {
   setPath,
@@ -41,7 +44,11 @@ import Table from "./index";
 
 const EDITCELLCONTAINERID = "edit-cell-container";
 
-const testTableRenderer = async (tableFile: string = multipleTables, testHeaderIndex = 2, testDescriptionItemIndex = 1): Promise<
+const testTableRenderer = async (
+  tableFile: string = multipleTables,
+  testHeaderIndex = 2,
+  testDescriptionItemIndex = 1,
+): Promise<
   [
     { user: UserEvent; screen: RenderResult },
     Record<OrgTable>,
@@ -49,7 +56,6 @@ const testTableRenderer = async (tableFile: string = multipleTables, testHeaderI
     [string, string, string],
   ]
 > => {
-
   const testStore = createStore(
     rootReducer,
     TESTBASESTATE,
@@ -124,10 +130,7 @@ const testTableRenderer = async (tableFile: string = multipleTables, testHeaderI
   };
 
   const setupObj = await setup(
-    <MemoryRouter
-      keyLength={0}
-      initialEntries={[TESTINITIALENTRIES]}
-    >
+    <MemoryRouter keyLength={0} initialEntries={[TESTINITIALENTRIES]}>
       <Provider store={testStore}>
         <Table props={testProps} />
       </Provider>

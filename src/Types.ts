@@ -147,7 +147,6 @@ export const makeOrgPlanningItemRecord: ImmutableRecord.Factory<OrgPlanningItem>
   ImmutableRecord(defaultOrgPlanningItem);
 export type OrgPlanningItemRecord = ImmutableRecord<OrgPlanningItem>;
 
-
 export type OrgLinkToken = {
   type: "link";
   rawText: string;

@@ -3,10 +3,7 @@ import { pipe } from "fp-ts/function";
 import { test, fc } from "@fast-check/vitest";
 import { describe, expect } from "vitest";
 import { get, isImmutable } from "immutable";
-import {
-  map,
-  type ReadonlyNonEmptyArray,
-} from "fp-ts/ReadonlyNonEmptyArray";
+import { map, type ReadonlyNonEmptyArray } from "fp-ts/ReadonlyNonEmptyArray";
 import {
   fcGenRandomUpperAlphaChar,
   fcGenRandomLowerAlphaChar,
@@ -18,7 +15,7 @@ import {
   fcGenRandomArrayOfStringsGenerator,
   fcGenRandomItemFromArrayWithIndex,
   curriedFCShuffledArray,
-  fcGenUniqueRandomArrayChunkOfRandomSize
+  fcGenUniqueRandomArrayChunkOfRandomSize,
 } from "../../../test_helpers/TestDataGenerators";
 import { convertArraysToSetsAndAssertStrictEqual } from "../../../test_helpers/Asserters";
 import {
@@ -27,7 +24,7 @@ import {
   getAllFromRecord,
   setAllForRecord,
   updateAllForRecord,
-  reduceReplaceAll
+  reduceReplaceAll,
 } from "../transformers";
 
 describe("transformers test suite", () => {
@@ -51,89 +48,172 @@ describe("transformers test suite", () => {
 
     describe("reduceRemoveAll", () => {
       test.prop([fc.gen()])("string contains replaceable values", (fcGen) => {
-	const testStrings: ReadonlyNonEmptyArray<string> = fcGenRandomArrayOfStringsGenerator(fcGen);
-	const testStrToEdit: string = join(" ", testStrings);
-	const [testValuesToRemove, testRandomValue] = pipe(
+        const testStrings: ReadonlyNonEmptyArray<string> =
+          fcGenRandomArrayOfStringsGenerator(fcGen);
+        const testStrToEdit: string = join(" ", testStrings);
+        const [testValuesToRemove, testRandomValue] = pipe(
           fcGenUniqueRandomArrayChunkOfRandomSize(fcGen, testStrings),
-	  (x: ReadonlyNonEmptyArray<string>): [ReadonlyNonEmptyArray<string>, string] => [x, fcGenRandomItemFromArray(fcGen, x)],
+          (
+            x: ReadonlyNonEmptyArray<string>,
+          ): [ReadonlyNonEmptyArray<string>, string] => [
+            x,
+            fcGenRandomItemFromArray(fcGen, x),
+          ],
         );
 
-	const actualEditedStr: string = reduceRemoveAll(testValuesToRemove, testStrToEdit)
-	expect(actualEditedStr).not.toContain(testRandomValue)
+        const actualEditedStr: string = reduceRemoveAll(
+          testValuesToRemove,
+          testStrToEdit,
+        );
+        expect(actualEditedStr).not.toContain(testRandomValue);
       });
 
-      test.prop([fc.gen()])("string does not contains replaceable values", (fcGen) => {
-	const allTestStrings: ReadonlyNonEmptyArray<string> = fcGenRandomArrayOfStringsGenerator(fcGen);
-	const testValuesToRemove: ReadonlyNonEmptyArray<string> = fcGenUniqueRandomArrayChunkOfRandomSize(fcGen, allTestStrings)
-	const testStrings: Array<string> = Array.from(new Set(allTestStrings).difference(new Set(testValuesToRemove)));
-	const testStrToEdit: string = join(" ", testStrings);
+      test.prop([fc.gen()])(
+        "string does not contains replaceable values",
+        (fcGen) => {
+          const allTestStrings: ReadonlyNonEmptyArray<string> =
+            fcGenRandomArrayOfStringsGenerator(fcGen);
+          const testValuesToRemove: ReadonlyNonEmptyArray<string> =
+            fcGenUniqueRandomArrayChunkOfRandomSize(fcGen, allTestStrings);
+          const testStrings: Array<string> = Array.from(
+            new Set(allTestStrings).difference(new Set(testValuesToRemove)),
+          );
+          const testStrToEdit: string = join(" ", testStrings);
 
-	const actualEditedStr: string = reduceRemoveAll(testValuesToRemove, testStrToEdit)
-	expect(actualEditedStr).toEqual(testStrToEdit)
-      });
+          const actualEditedStr: string = reduceRemoveAll(
+            testValuesToRemove,
+            testStrToEdit,
+          );
+          expect(actualEditedStr).toEqual(testStrToEdit);
+        },
+      );
     });
 
     describe("reduceReplaceAll", () => {
       describe("with strings", () => {
-	test.prop([fc.gen()])("string contains replaceable values", (fcGen) => {
-	  const testStrings: ReadonlyNonEmptyArray<string> = fcGenRandomArrayOfStringsGenerator(fcGen);
-	  const testStrToEdit: string = join(" ", testStrings);
-	  const testCaseCreator = (strToReplace: string): [string, string] => [strToReplace, `(${strToReplace})`]
-	  const [testReplacmentTuples, randomValueToReplace] = pipe(
+        test.prop([fc.gen()])("string contains replaceable values", (fcGen) => {
+          const testStrings: ReadonlyNonEmptyArray<string> =
+            fcGenRandomArrayOfStringsGenerator(fcGen);
+          const testStrToEdit: string = join(" ", testStrings);
+          const testCaseCreator = (strToReplace: string): [string, string] => [
+            strToReplace,
+            `(${strToReplace})`,
+          ];
+          const [testReplacmentTuples, randomValueToReplace] = pipe(
             fcGenUniqueRandomArrayChunkOfRandomSize(fcGen, testStrings),
-	    (x: ReadonlyNonEmptyArray<string>): [ReadonlyNonEmptyArray<[string, string]>, string] => [map(testCaseCreator)(x), fcGenRandomItemFromArray(fcGen, x)],
+            (
+              x: ReadonlyNonEmptyArray<string>,
+            ): [ReadonlyNonEmptyArray<[string, string]>, string] => [
+              map(testCaseCreator)(x),
+              fcGenRandomItemFromArray(fcGen, x),
+            ],
           );
 
-	  const actualEditedStr: string = reduceReplaceAll(testReplacmentTuples, testStrToEdit)
-	  const actualEditedStrParts = actualEditedStr.split(" ")
-	  expect(actualEditedStrParts).not.toContain(randomValueToReplace)
-	  expect(actualEditedStrParts).toContain(`(${randomValueToReplace})`)
-	});
+          const actualEditedStr: string = reduceReplaceAll(
+            testReplacmentTuples,
+            testStrToEdit,
+          );
+          const actualEditedStrParts = actualEditedStr.split(" ");
+          expect(actualEditedStrParts).not.toContain(randomValueToReplace);
+          expect(actualEditedStrParts).toContain(`(${randomValueToReplace})`);
+        });
 
-	test.prop([fc.gen()])("string does not contains replaceable values", (fcGen) => {
-	  const allTestStrings: ReadonlyNonEmptyArray<string> = fcGenRandomArrayOfStringsGenerator(fcGen);
-	  const testChunkToRemove = fcGenUniqueRandomArrayChunkOfRandomSize(fcGen, allTestStrings)
-	  const testStrings = Array.from(new Set(allTestStrings).difference(new Set(testChunkToRemove)));
-	  const testStrToEdit: string = join(" ", testStrings);
-	  const testCaseCreator = (strToReplace: string): [string, string] => [strToReplace, `(${strToReplace})`]
-	  const testReplacmentTuples = map(testCaseCreator)(testChunkToRemove)
+        test.prop([fc.gen()])(
+          "string does not contains replaceable values",
+          (fcGen) => {
+            const allTestStrings: ReadonlyNonEmptyArray<string> =
+              fcGenRandomArrayOfStringsGenerator(fcGen);
+            const testChunkToRemove = fcGenUniqueRandomArrayChunkOfRandomSize(
+              fcGen,
+              allTestStrings,
+            );
+            const testStrings = Array.from(
+              new Set(allTestStrings).difference(new Set(testChunkToRemove)),
+            );
+            const testStrToEdit: string = join(" ", testStrings);
+            const testCaseCreator = (
+              strToReplace: string,
+            ): [string, string] => [strToReplace, `(${strToReplace})`];
+            const testReplacmentTuples =
+              map(testCaseCreator)(testChunkToRemove);
 
-	  const actualEditedStr: string = reduceReplaceAll(testReplacmentTuples, testStrToEdit)
-	  expect(actualEditedStr).toEqual(testStrToEdit)
-	});
+            const actualEditedStr: string = reduceReplaceAll(
+              testReplacmentTuples,
+              testStrToEdit,
+            );
+            expect(actualEditedStr).toEqual(testStrToEdit);
+          },
+        );
       });
 
       describe("with functions", () => {
-	test.prop([fc.gen()])("string contains replaceable values", (fcGen) => {
-	  const testStrings: ReadonlyNonEmptyArray<string> = fcGenRandomArrayOfStringsGenerator(fcGen);
-	  const testStrToEdit: string = join(" ", testStrings);
-	  const testCaseCreator = (x: string): [string, (strToReplace: string) => string] => [x, (strToReplace: string) => `(${strToReplace})`]
-	  const [testReplacmentTuples, testRandomValueToReplace] = pipe(
+        test.prop([fc.gen()])("string contains replaceable values", (fcGen) => {
+          const testStrings: ReadonlyNonEmptyArray<string> =
+            fcGenRandomArrayOfStringsGenerator(fcGen);
+          const testStrToEdit: string = join(" ", testStrings);
+          const testCaseCreator = (
+            x: string,
+          ): [string, (strToReplace: string) => string] => [
+            x,
+            (strToReplace: string) => `(${strToReplace})`,
+          ];
+          const [testReplacmentTuples, testRandomValueToReplace] = pipe(
             fcGenUniqueRandomArrayChunkOfRandomSize(fcGen, testStrings),
-	    (x: ReadonlyNonEmptyArray<string>): [ReadonlyNonEmptyArray<[string, (strToReplace: string) => string]>, string] => [map(testCaseCreator)(x), fcGenRandomItemFromArray(fcGen, x)],
+            (
+              x: ReadonlyNonEmptyArray<string>,
+            ): [
+              ReadonlyNonEmptyArray<[string, (strToReplace: string) => string]>,
+              string,
+            ] => [map(testCaseCreator)(x), fcGenRandomItemFromArray(fcGen, x)],
           );
 
-	  const actualEditedStr: string = reduceReplaceAll(testReplacmentTuples, testStrToEdit)
-	  const actualEditedStrParts = actualEditedStr.split(" ")
-	  expect(actualEditedStrParts).not.toContain(testRandomValueToReplace)
-	  expect(actualEditedStrParts).toContain(`(${testRandomValueToReplace})`)
-	});
+          const actualEditedStr: string = reduceReplaceAll(
+            testReplacmentTuples,
+            testStrToEdit,
+          );
+          const actualEditedStrParts = actualEditedStr.split(" ");
+          expect(actualEditedStrParts).not.toContain(testRandomValueToReplace);
+          expect(actualEditedStrParts).toContain(
+            `(${testRandomValueToReplace})`,
+          );
+        });
 
-	test.prop([fc.gen()])("string does not contains replaceable values", (fcGen) => {
-	  const allTestStrings: ReadonlyNonEmptyArray<string> = fcGenRandomArrayOfStringsGenerator(fcGen);
-	  const testChunkToRemove = fcGenUniqueRandomArrayChunkOfRandomSize(fcGen, allTestStrings)
-	  const testStrings = Array.from(new Set(allTestStrings).difference(new Set(testChunkToRemove)));
-	  const testStrToEdit: string = join(" ", testStrings);
-	  const testCaseCreator = (x: string): [string, (strToReplace: string) => string] => [x, (strToReplace: string) => `(${strToReplace})`]
-	  const testReplacmentTuples = map(testCaseCreator)(testChunkToRemove)
-	  const testRandomValue = fcGenRandomItemFromArray(fcGen, testChunkToRemove)
+        test.prop([fc.gen()])(
+          "string does not contains replaceable values",
+          (fcGen) => {
+            const allTestStrings: ReadonlyNonEmptyArray<string> =
+              fcGenRandomArrayOfStringsGenerator(fcGen);
+            const testChunkToRemove = fcGenUniqueRandomArrayChunkOfRandomSize(
+              fcGen,
+              allTestStrings,
+            );
+            const testStrings = Array.from(
+              new Set(allTestStrings).difference(new Set(testChunkToRemove)),
+            );
+            const testStrToEdit: string = join(" ", testStrings);
+            const testCaseCreator = (
+              x: string,
+            ): [string, (strToReplace: string) => string] => [
+              x,
+              (strToReplace: string) => `(${strToReplace})`,
+            ];
+            const testReplacmentTuples =
+              map(testCaseCreator)(testChunkToRemove);
+            const testRandomValue = fcGenRandomItemFromArray(
+              fcGen,
+              testChunkToRemove,
+            );
 
-	  const actualEditedStr: string = reduceReplaceAll(testReplacmentTuples, testStrToEdit)
-	  expect(actualEditedStr).toEqual(testStrToEdit)
-	});
+            const actualEditedStr: string = reduceReplaceAll(
+              testReplacmentTuples,
+              testStrToEdit,
+            );
+            expect(actualEditedStr).toEqual(testStrToEdit);
+          },
+        );
       });
     });
-  })
+  });
 
   // describe("Arrays", () => {
   // })
@@ -149,7 +229,7 @@ describe("transformers test suite", () => {
       const [testKeys, expectedValues] = pipe(
         fcGenRandomListOfObjectKeyValuePairs(fcGen, testObj),
         zipAll,
-      )
+      );
       const actualImmutableValues = getAllFromRecord(testKeys, testRecord);
       const actualValues = getActualArrayOfJSValues(actualImmutableValues);
       convertArraysToSetsAndAssertStrictEqual([actualValues, expectedValues]);
@@ -161,7 +241,7 @@ describe("transformers test suite", () => {
         fcGenRandomListOfObjectKeys(fcGen, testObj),
         (x: ReadonlyNonEmptyArray<string>) => [x, fcShuffledArray(fcGen, x)],
         zipAll,
-      )
+      );
       const actualUpdatedMap = setAllForRecord(testSetters, testRecord);
       const [randomKey, expectedValue] = fcGenRandomItemFromArray(
         fcGen,
@@ -175,10 +255,12 @@ describe("transformers test suite", () => {
       const [testRecord, testObj] = fcGenRandomImmutableRecord(fcGen);
       const testUpdaters = pipe(
         fcGenRandomListOfObjectKeys(fcGen, testObj),
-	(x: ReadonlyNonEmptyArray<string>) => [x, pipe(x, curriedFCShuffledArray(fcGen), map(constant))],
+        (x: ReadonlyNonEmptyArray<string>) => [
+          x,
+          pipe(x, curriedFCShuffledArray(fcGen), map(constant)),
+        ],
         zipAll,
       );
-
 
       const actualUpdatedMap = updateAllForRecord(testUpdaters, testRecord);
 

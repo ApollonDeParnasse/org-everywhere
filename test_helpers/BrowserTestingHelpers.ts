@@ -13,9 +13,12 @@ export const setup = async (
   };
 };
 
-export const renderWithRouter = async (ui: React.ReactNode, { route = "/" } = {}): Promise<{ user: UserEvent; screen: RenderResult }> => {
+export const renderWithRouter = async (
+  ui: React.ReactNode,
+  { route = "/" } = {},
+): Promise<{ user: UserEvent; screen: RenderResult }> => {
   window.history.pushState({}, "Test page", route);
-  const screen = await render(ui, { wrapper: BrowserRouter })
+  const screen = await render(ui, { wrapper: BrowserRouter });
   return {
     user: userEvent.setup(),
     screen,

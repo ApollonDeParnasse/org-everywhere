@@ -42,7 +42,9 @@ configure({
   ignoreTags: [],
 });
 
-const handleGitLabAuthResponse = async (oauthClient: OAuth2AuthCodePKCE): Promise<void> => {
+const handleGitLabAuthResponse = async (
+  oauthClient: OAuth2AuthCodePKCE,
+): Promise<void> => {
   let success = false;
   try {
     success = await oauthClient.isReturningFromAuthServer();
@@ -69,46 +71,47 @@ type InitialCaptureState = {
   capturePath: string;
   captureTemplateName: string;
   captureContent: string;
-  customCaptureVariables: Map<string, string>
-}
+  customCaptureVariables: Map<string, string>;
+};
 
 const getInitialCaptureState = (): InitialCaptureState | null => {
   const CUSTOM_VARIABLE_PREFIX = "captureVariable_";
   const queryStringContents = parseQueryString(window.location.search);
   if (Object.keys(queryStringContents).length === 0) {
-    return null
+    return null;
   }
-  console.log("query: ", queryStringContents)
+  console.log("query: ", queryStringContents);
   const { captureFile, captureTemplateName, captureContent } =
     queryStringContents;
   const capturePath = captureFile.startsWith("/")
     ? captureFile
     : `/${captureFile}`;
 
-  const captureVars: Array<[string, string]> = Object.entries(queryStringContents)
+  const captureVars: Array<[string, string]> = Object.entries(
+    queryStringContents,
+  )
     .map(([key, value]: [string, string]): [string, string] | null => {
       if (key.startsWith(CUSTOM_VARIABLE_PREFIX)) {
         return [key.substring(CUSTOM_VARIABLE_PREFIX.length), value];
       }
       return null;
     })
-    .filter((item) => !!item)
+    .filter((item) => !!item);
 
-  const customCaptureVariables: Map<string, string> = Map(captureVars)
+  const customCaptureVariables: Map<string, string> = Map(captureVars);
 
   if (!!captureFile && !!captureTemplateName) {
     return {
       capturePath,
       captureTemplateName,
       captureContent,
-      customCaptureVariables
-    }
+      customCaptureVariables,
+    };
   }
-  return null
-}
+  return null;
+};
 
 const App = () => {
-
   const store = useMemo(() => {
     runAllMigrations();
     const initialState = readInitialState();
@@ -155,8 +158,7 @@ const App = () => {
       }
     }
 
-
-    const initialCaptureState = getInitialCaptureState()
+    const initialCaptureState = getInitialCaptureState();
     if (initialCaptureState) {
       initialState.org.present = initialState.org.present.set(
         "pendingCapture",
@@ -192,8 +194,8 @@ const App = () => {
     listenToBrowserButtons(store);
     syncOnBecomingVisible(store);
     listenToNetworkConnectionEvents(store);
-    return store
-  }, [])
+    return store;
+  }, []);
 
   const handleDragEnd = (result) => {
     if (!result.destination) {
@@ -216,7 +218,7 @@ const App = () => {
         reorderFileSetting(result.source.index, result.destination.index),
       );
     }
-  }
+  };
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>

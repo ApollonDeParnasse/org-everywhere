@@ -8,7 +8,6 @@ import generateId from "../lib/id_generator";
 import { loadFilesFromLocalStorage } from "./file_persister";
 import type { PopupRecord } from "../Types";
 
-
 export const localStorageAvailable = (() => {
   try {
     localStorage.setItem("test", "test");
@@ -308,7 +307,7 @@ const getInitialStateWithDefaultValues = (): {
   base: MapOf<{
     isLoading: Set<unknown>;
     finderTab: string;
-    activePopupsStack: Stack<PopupRecord | null>
+    activePopupsStack: Stack<PopupRecord | null>;
   }>;
   capture: Map<unknown, unknown>;
 } => {
@@ -332,7 +331,11 @@ const getInitialStateWithDefaultValues = (): {
       }),
       future: [],
     },
-    base: Map({ isLoading: Set(), finderTab: "Search", activePopupsStack: Stack([null]) }),
+    base: Map({
+      isLoading: Set(),
+      finderTab: "Search",
+      activePopupsStack: Stack([null]),
+    }),
     capture: Map(),
   };
 

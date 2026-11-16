@@ -48,7 +48,7 @@ import type {
   OrgTableCellRecord,
   OrgTableRowRecord,
   OrgTableCellValue,
-  OrgText
+  OrgText,
 } from "../../src/Types";
 import { makeOrgTextRecord } from "../../src/Types";
 import {
@@ -154,7 +154,7 @@ const testCellValueCreator = (
 ): [OrgTableCellValue, string] => {
   const testText: OrgText = {
     type: "text",
-    contents: cellIndex.toString()
+    contents: cellIndex.toString(),
   };
   return [makeOrgTextRecord(testText), cellIndex.toString()];
 };
@@ -683,23 +683,20 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])(
-        "fcGenRandomListOfObjectKeyValuePairs",
-        (fcGen) => {
-          const testObj = fcGenRandomObject(fcGen);
-          const actualPairs = fcGenRandomListOfObjectKeyValuePairs(
-            fcGen,
-            testObj,
-          );
+      test.prop([fc.gen()])("fcGenRandomListOfObjectKeyValuePairs", (fcGen) => {
+        const testObj = fcGenRandomObject(fcGen);
+        const actualPairs = fcGenRandomListOfObjectKeyValuePairs(
+          fcGen,
+          testObj,
+        );
 
-          const [actualKey, actualValue] = fcGenRandomItemFromArray(
-            fcGen,
-            actualPairs,
-          );
+        const [actualKey, actualValue] = fcGenRandomItemFromArray(
+          fcGen,
+          actualPairs,
+        );
 
-          expect(testObj[actualKey]).toBe(actualValue);
-        },
-      );
+        expect(testObj[actualKey]).toBe(actualValue);
+      });
     });
 
     describe("Immutable Object generators suite", () => {
@@ -1269,24 +1266,21 @@ describe("TestDataGenerators test suite", () => {
         });
       });
 
-      test.prop([fc.gen()])(
-        "fcGenRandomOrgTimestampPartRecord",
-        (fcGen) => {
-          const [actualTimestamp, actualDate, actualText] =
-            fcGenRandomOrgTimestampPartRecord(fcGen);
-          expect(actualDate).toEqual(expect.any(Date));
-          assert.isString(actualText);
+      test.prop([fc.gen()])("fcGenRandomOrgTimestampPartRecord", (fcGen) => {
+        const [actualTimestamp, actualDate, actualText] =
+          fcGenRandomOrgTimestampPartRecord(fcGen);
+        expect(actualDate).toEqual(expect.any(Date));
+        assert.isString(actualText);
 
-          expect(actualTimestamp.toJS()).toMatchObject({
-            isActive: expect.any(Boolean),
-            withStartTime: expect.any(Boolean),
-            year: expect.any(String),
-            month: expect.any(String),
-            day: expect.any(String),
-            dayName: expect.any(String),
-          });
-        },
-      );
+        expect(actualTimestamp.toJS()).toMatchObject({
+          isActive: expect.any(Boolean),
+          withStartTime: expect.any(Boolean),
+          year: expect.any(String),
+          month: expect.any(String),
+          day: expect.any(String),
+          dayName: expect.any(String),
+        });
+      });
 
       describe("fcGenOrgTimestampPartRecordWithRepeater", () => {
         const testRunner =
@@ -1378,10 +1372,10 @@ describe("TestDataGenerators test suite", () => {
         describe("createTestOrgTableCellRecord", () => {
           test.prop([fc.gen()])("basic test", (fcGen) => {
             const [testValue] = fcGenRandomAlphaString(fcGen);
-	    const testTextObject: OrgText = {
-	      type: "text",
-	      contents: testValue
-	    }
+            const testTextObject: OrgText = {
+              type: "text",
+              contents: testValue,
+            };
             const actualCell = createTestOrgTableCellRecord([
               makeOrgTextRecord(testTextObject),
               testValue,
@@ -1403,10 +1397,10 @@ describe("TestDataGenerators test suite", () => {
             const [testCells, expectedCells] = pipe(
               testValues,
               map((testVal: string) => {
-		const testTextObject: OrgText = {
-		  type: "text",
-		  contents: testVal
-		}
+                const testTextObject: OrgText = {
+                  type: "text",
+                  contents: testVal,
+                };
                 const testCell = createTestOrgTableCellRecord([
                   makeOrgTextRecord(testTextObject),
                   testVal,
@@ -1437,72 +1431,89 @@ describe("TestDataGenerators test suite", () => {
 
       describe("createTestOrgTableRecord", () => {
         describe("just strings", () => {
-          test.prop([fc.gen(), fc.string()])("withoutHlines", (fcGen, testString) => {
-            const testValues =
-              fcGenRandomArrayOfUpperAlphaStringsGenerator(fcGen);
-            const testCells = map((testVal: string) => {
-	      const testTextObject: OrgText = {
-		type: "text",
-		contents: testVal
-	      }
-              return createTestOrgTableCellRecord([makeOrgTextRecord(testTextObject), testVal]);
-            })(testValues);
+          test.prop([fc.gen(), fc.string()])(
+            "withoutHlines",
+            (fcGen, testString) => {
+              const testValues =
+                fcGenRandomArrayOfUpperAlphaStringsGenerator(fcGen);
+              const testCells = map((testVal: string) => {
+                const testTextObject: OrgText = {
+                  type: "text",
+                  contents: testVal,
+                };
+                return createTestOrgTableCellRecord([
+                  makeOrgTextRecord(testTextObject),
+                  testVal,
+                ]);
+              })(testValues);
 
-            const testRow = createTestOrgTableRowRecord(testCells);
-            const testRows: ReadonlyNonEmptyArray<OrgTableRowRecord> = [
-              testRow,
-            ];
-            const expectedRows = [testRow.toJS()];
+              const testRow = createTestOrgTableRowRecord(testCells);
+              const testRows: ReadonlyNonEmptyArray<OrgTableRowRecord> = [
+                testRow,
+              ];
+              const expectedRows = [testRow.toJS()];
 
-            const actualTable = createTestOrgTableRecord(testRows, testString);
-            expect(isRecord(actualTable)).toBeTruthy();
-	    const actualTableObject = actualTable.toJS();
-            expect(actualTableObject).toStrictEqual({
-              id: expect.any(Number),
-              type: "table",
-              contents: expectedRows,
-              columnProperties: [],
-	      rawContents: expect.any(String)
-            });
+              const actualTable = createTestOrgTableRecord(
+                testRows,
+                testString,
+              );
+              expect(isRecord(actualTable)).toBeTruthy();
+              const actualTableObject = actualTable.toJS();
+              expect(actualTableObject).toStrictEqual({
+                id: expect.any(Number),
+                type: "table",
+                contents: expectedRows,
+                columnProperties: [],
+                rawContents: expect.any(String),
+              });
+            },
+          );
+          test.prop([fc.gen(), fc.string()])(
+            "withHlines",
+            (fcGen, testString) => {
+              const testValues =
+                fcGenRandomArrayOfUpperAlphaStringsGenerator(fcGen);
+              const testCells = map((testVal: string) => {
+                const testTextObject: OrgText = {
+                  type: "text",
+                  contents: testVal,
+                };
+                return createTestOrgTableCellRecord([
+                  makeOrgTextRecord(testTextObject),
+                  testVal,
+                ]);
+              })(testValues);
 
-          });
-          test.prop([fc.gen(), fc.string()])("withHlines", (fcGen, testString) => {
-            const testValues =
-              fcGenRandomArrayOfUpperAlphaStringsGenerator(fcGen);
-            const testCells = map((testVal: string) => {
-	      const testTextObject: OrgText = {
-		type: "text",
-		contents: testVal
-	      }
-              return createTestOrgTableCellRecord([makeOrgTextRecord(testTextObject), testVal]);
-            })(testValues);
+              const testRow = createTestOrgTableRowRecord(testCells);
+              const testHline = createTestOrgTableRowRecord("hline");
+              const testRows: ReadonlyNonEmptyArray<OrgTableRowRecord> = [
+                testRow,
+                testHline,
+                testRow,
+              ];
 
-            const testRow = createTestOrgTableRowRecord(testCells);
-            const testHline = createTestOrgTableRowRecord("hline");
-            const testRows: ReadonlyNonEmptyArray<OrgTableRowRecord> = [
-              testRow,
-              testHline,
-              testRow,
-            ];
-
-            const actualTable = createTestOrgTableRecord(testRows, testString);
-            expect(isRecord(actualTable)).toBeTruthy();
-            const actualTableObject = actualTable.toJS();
-            expect(actualTableObject).toMatchObject({
-              id: expect.any(Number),
-              type: "table",
-              columnProperties: [],
-            });
-            const [actualFirstRow, actualSecondRow, actualThirdRow] =
-              getFromRecord("contents", actualTable).toJS();
-            expect(actualFirstRow).toStrictEqual(testRow.toJS());
-            expect(actualSecondRow).toStrictEqual({
-              id: expect.any(Number),
-              type: "table-row",
-              contents: "hline",
-            });
-            expect(actualThirdRow).toStrictEqual(testRow.toJS());
-          });
+              const actualTable = createTestOrgTableRecord(
+                testRows,
+                testString,
+              );
+              expect(isRecord(actualTable)).toBeTruthy();
+              const actualTableObject = actualTable.toJS();
+              expect(actualTableObject).toMatchObject({
+                id: expect.any(Number),
+                type: "table",
+                columnProperties: [],
+              });
+              const [actualFirstRow, actualSecondRow, actualThirdRow] =
+                getFromRecord("contents", actualTable).toJS();
+              expect(actualFirstRow).toStrictEqual(testRow.toJS());
+              expect(actualSecondRow).toStrictEqual({
+                id: expect.any(Number),
+                type: "table-row",
+                contents: "hline",
+              });
+              expect(actualThirdRow).toStrictEqual(testRow.toJS());
+            },
+          );
         });
       });
 
@@ -1578,7 +1589,8 @@ describe("TestDataGenerators test suite", () => {
             (testColumnCount, fcGen) => {
               const testColumnWidths: ReadonlyNonEmptyArray<number> =
                 fcArrayOfNIntegersInRange([2, 100], testColumnCount, fcGen);
-              const actualHline = createTestOrgTableHlineString(testColumnWidths);
+              const actualHline =
+                createTestOrgTableHlineString(testColumnWidths);
               expect(startsWith("|", actualHline)).toBeTruthy();
               expect(endsWith("|", actualHline)).toBeTruthy();
               const [expectedLength, expectedIndex] =
@@ -1693,7 +1705,7 @@ describe("TestDataGenerators test suite", () => {
             type: "table",
             contents: expect.any(Array),
             columnProperties: [],
-	    rawContents: expect.any(String)
+            rawContents: expect.any(String),
           });
 
           const actualContentsValue = get(actualTableRecord, "contents");
@@ -1731,7 +1743,7 @@ describe("TestDataGenerators test suite", () => {
               type: "table",
               contents: expect.anything(),
               columnProperties: [],
-	      rawContents: expect.any(String)
+              rawContents: expect.any(String),
             });
 
             assertNumbers([actualRowCount, actualColumnCount]);
@@ -1771,7 +1783,7 @@ describe("TestDataGenerators test suite", () => {
             type: "table",
             contents: expect.any(Array),
             columnProperties: [],
-	    rawContents: expect.any(String)
+            rawContents: expect.any(String),
           });
 
           const actualContentsValue = get(actualTableRecord, "contents");
@@ -1810,7 +1822,7 @@ describe("TestDataGenerators test suite", () => {
               type: "table",
               contents: expect.anything(),
               columnProperties: [],
-	      rawContents: expect.any(String)
+              rawContents: expect.any(String),
             });
 
             assertNumbers([actualRowCount, actualColumnCount]);
@@ -1837,7 +1849,7 @@ describe("TestDataGenerators test suite", () => {
           type: "table",
           contents: expect.anything(),
           columnProperties: [],
-	  rawContents: expect.any(String)
+          rawContents: expect.any(String),
         });
         assertNumbers([actualRowCount, actualColumnCount]);
         assert.isArray(actualTableValues);

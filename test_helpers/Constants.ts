@@ -870,7 +870,7 @@ export const TESTBASESTATE = {
     finderTab: "Search",
     agendaTimeframe: "Week",
     preferEditRawValues: false,
-    activePopupsStack: Stack([null])
+    activePopupsStack: Stack([null]),
   }),
 };
 
