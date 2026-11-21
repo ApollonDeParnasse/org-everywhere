@@ -28,17 +28,16 @@ import {
   property,
   map,
   merge,
-  reduce,
   split,
   isString,
   constant,
 } from "lodash/fp";
-
 import { pipe } from "fp-ts/function";
 import {
   type ReadonlyNonEmptyArray,
   flap,
   zip,
+  reduce
 } from "fp-ts/ReadonlyNonEmptyArray";
 import {
   curriedSetRecord,
@@ -163,8 +162,12 @@ export const subtractTimestampUnitFromDate = (
 
 export const getTimestampPartsFromDateWithKeyNames = (
   date: Date,
-): ReadonlyArray<readonly [string, string]> => {
-  return pipe(date, getTimestampPartsFromDate, zip(ORGTIMESTAMPDATEKEYNAMES));
+): ReadonlyNonEmptyArray<readonly [OrgTimestampPartKey, OrgTimestampPart[OrgTimestampPartKey]]> => {
+  return pipe(
+    date,
+    getTimestampPartsFromDate,
+    (dateParts: ReadonlyNonEmptyArray<OrgTimestampPart[OrgTimestampPartKey]>) => zip(ORGTIMESTAMPDATEKEYNAMES, dateParts)
+  );
 };
 
 // Validators
@@ -222,7 +225,7 @@ export const renderAsText = (timestamp: OrgTimestampPartRecord): string => {
   } = timestamp.toJS();
 
   const [startBracket, endBracket]: string = isActive ? "<>" : "[]";
-  const boolStringTuples: Array<[boolean, string]> = [
+  const boolStringTuples: ReadonlyNonEmptyArray<[boolean, string]> = [
     [true, startBracket],
     [true, `${year}-${month}-${day} ${dayName}`],
     [withStartTime, ` ${startHour}:${startMinute}`],
@@ -236,7 +239,7 @@ export const renderAsText = (timestamp: OrgTimestampPartRecord): string => {
     [true, endBracket],
   ];
 
-  return reduce(renderAsTextReducer, "", boolStringTuples);
+  return reduce("", renderAsTextReducer)(boolStringTuples);
 };
 
 // Timestamp object constructors
@@ -312,7 +315,7 @@ export const timestampPartObjectForDate = (
     delayUnit: undefined,
   };
 
-  const boolFuncTuples: Array<[boolean, () => Partial<OrgTimestampPart>]> = [
+  const boolFuncTuples: ReadonlyNonEmptyArray<[boolean, () => Partial<OrgTimestampPart>]> = [
     [withEndTime, withEndTimeCreator],
     [withRepeater, withRepeaterCreator(withStartTime)],
     [withDeadline, withDeadlineCreator(withStartTime)],
@@ -320,15 +323,14 @@ export const timestampPartObjectForDate = (
   ];
 
   return reduce(
+    baseTimestamp,
     (
       orgTimestampPart: OrgTimestampPart,
       [addValue, newValues]: [boolean, () => Partial<OrgTimestampPart>],
     ): OrgTimestampPart => {
       return addValue ? merge(orgTimestampPart, newValues()) : orgTimestampPart;
-    },
-    baseTimestamp,
-    boolFuncTuples,
-  );
+    }
+  )(boolFuncTuples)
 };
 
 export const timestampPartRecordForDate = (
@@ -671,7 +673,7 @@ export const getNextRepeatDate = (
 
 const applyRepeaterReducer = (
   currTimestamp: OrgTimestampPartRecord,
-  [key, value]: [OrgTimestampPartKey, OrgTimestampPart[OrgTimestampPartKey]],
+  [key, value]: readonly [OrgTimestampPartKey, OrgTimestampPart[OrgTimestampPartKey]],
 ): OrgTimestampPartRecord => {
   return setRecord<
     OrgTimestampPart,
@@ -680,21 +682,22 @@ const applyRepeaterReducer = (
   >(key, value, currTimestamp);
 };
 
+
 export const applyRepeater = (
   timestamp: OrgTimestampPartRecord,
   currentDate: Date,
 ): OrgTimestampPartRecord => {
-  const [repeaterType, repeaterValueAsString, repeaterUnit] = flap(timestamp)([
-    getRepeaterType,
-    getRepeaterValue,
-    getRepeaterUnit,
-  ]);
+
+  const repeaterType: RepeaterType | undefined = getRepeaterType(timestamp);
+  const repeaterValueAsString: string | undefined = getRepeaterValue(timestamp);
+  const repeaterUnit: RepeaterUnit | undefined = getRepeaterUnit(timestamp);
+
 
   if (!repeaterType || !repeaterValueAsString || !repeaterUnit) {
     return timestamp;
   }
 
-  const repeaterValue = parseInt(repeaterValueAsString);
+  const repeaterValue: number = parseInt(repeaterValueAsString);
 
   if (!isValidRepeaterType(repeaterType)) {
     console.error(`Unrecognized timestamp repeater type: ${repeaterType}`);
@@ -715,7 +718,7 @@ export const applyRepeater = (
 
   const timestampPartsFromDate =
     getTimestampPartsFromDateWithKeyNames(nextRepeatDate);
-  return reduce(applyRepeaterReducer, timestamp, timestampPartsFromDate);
+  return reduce(timestamp, applyRepeaterReducer)(timestampPartsFromDate);
 };
 
 // Durations
