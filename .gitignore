@@ -21,4 +21,6 @@ cert/
 *.sw?
 
 .env
-*/_screenshots_
+**/__screenshots__/
+**/__snapshots__/
+.vitest-attachments
