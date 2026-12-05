@@ -3,27 +3,28 @@ import { transformSync } from "@babel/core";
 import plugin from "react-declassify";
 import {
   find,
-  map,
   flow,
   isEmpty,
   startsWith,
-  includes,
   curry,
   overSome,
   first,
   join,
   spread,
-  filter,
-  uniq
+  forEach,
+  includes,
 } from "lodash/fp";
-import { pipe } from "fp-ts/function";
-import { traverseArray, execute } from "fp-ts/State";
-import { type ReadonlyNonEmptyArray, unzip } from "fp-ts/ReadonlyNonEmptyArray";
+import { pipe, identity } from "fp-ts/function";
+import { traverseArray, execute, evaluate } from "fp-ts/State";
+import { type ReadonlyNonEmptyArray } from "fp-ts/ReadonlyNonEmptyArray";
+import { filter, map, unzip } from "fp-ts/Array";
+import CodeBlockWriter from "code-block-writer";
 import {
   Project,
   SyntaxKind,
   SourceFile,
   Node,
+  StatementedNode,
   ImportDeclaration,
   ArrowFunction,
   ObjectLiteralExpression,
@@ -32,7 +33,6 @@ import {
   FunctionDeclaration,
   FunctionExpression,
   printStructure,
-  VariableDeclaration,
   VariableStatementStructure,
   FunctionDeclarationStructure,
   StructureKind,
@@ -43,7 +43,12 @@ import {
   ParameterDeclarationStructure,
   ExpressionStatement,
   ImportDeclarationStructure,
+  PropertyAssignment,
   PropertyAssignmentStructure,
+  ExportAssignment,
+  VariableDeclaration,
+  VariableDeclarationList,
+  type WriterFunction,
 } from "ts-morph";
 import {
   filterMap,
@@ -54,9 +59,8 @@ import {
   copyArrowFunction,
   curriedFilterMap,
   camelToSnakeCase,
-  reduceReplaceAllInSourceFile
+  reduceReplaceAllInSourceFile,
 } from "./Utilities";
-import { annotateAllDeclarations } from "./Typing"
 
 const convertFunctionDeclarationIntoArrowFunction = (
   node: FunctionDeclaration,
@@ -211,15 +215,15 @@ const convertClassComponentIntoFunction = async (
     replaceFunctionDeclarationsWithArrowFunctions,
     replaceTopLevelFunctionExpressionWithArrowFunction,
   );
-  newSourceFile.save()
+  newSourceFile.save();
   //await annotateAllDeclarations([filePath])
   //console.log(sourceFile.getText())
   const formattedSourceFile = await formatSourceFileText(newSourceFile);
-  const fixedFile = runCodeFixesOnSourceFile(formattedSourceFile)
+  const fixedFile = runCodeFixesOnSourceFile(formattedSourceFile);
   await fixedFile.save();
 };
 
-await convertClassComponentIntoFunction("src/components/OrgFile/components/TimestampEditorModal/index.tsx")
+//await convertClassComponentIntoFunction("src/components/OrgFile/components/TimestampEditorModal/index.tsx")
 
 const maybeReturnOldReduxDispatchLine = (
   node: ExpressionStatement,
@@ -269,7 +273,7 @@ const simplifyHandleFunction =
       variableDecl.getName(),
       (oldName: string) => oldName.slice(6, oldName.length),
       (x: string) => x[0].toLowerCase() + x.slice(1),
-    )
+    );
     const [simplifiedVariableDecl, variableDeclForOtherFile] =
       functionSimplifier(newName, variableDecl);
     variableDecl.set(simplifiedVariableDecl);
@@ -285,8 +289,7 @@ const simplifyHandleFunctionsInComponentFile = (
 ): Array<[string, VariableDeclarationStructure]> => {
   const handleFunctions: Array<VariableDeclaration> = filter(
     filterForHandleFunctions,
-    sourceFile.getDescendantsOfKind(SyntaxKind.VariableDeclaration),
-  );
+  )(sourceFile.getDescendantsOfKind(SyntaxKind.VariableDeclaration));
   return map(simplifyHandleFunction(functionSimplifier))(handleFunctions);
 };
 
@@ -389,9 +392,10 @@ const simplifyTimestampEventHandler = (
       if (!callExpr || callExpr.getExpression().getText() !== "onChange")
         return node.getText();
       const codeToReturn = pipe(
-	callExpr.getArguments(),
-	map((arg: Node) => arg.getText()),
-	join(","))
+        callExpr.getArguments(),
+        map((arg: Node) => arg.getText()),
+        join(","),
+      );
       return `return ${codeToReturn}`;
     },
   )(func.getDescendantsOfKind(SyntaxKind.ExpressionStatement));
@@ -411,7 +415,7 @@ const simplifyTimestampEventHandler = (
       copyArrowFunction,
       (x: ArrowFunction): ArrowFunction =>
         x.setBodyText(`onChange(${newName}(${join(", ", onChangeArgs)}))`),
-    )
+    );
     const simplifiedBodyArrowFuncText: string =
       simplifiedBodyArrowFunc.getText();
     return [simplifiedBodyArrowFuncText];
@@ -452,113 +456,274 @@ const simplifyTimestampEventHandler = (
   return [simplifiedVariableDecl, newStruct];
 };
 
-const addHookToComponentInFile = (hook: string, componentName: string, sourceFile: SourceFile): SourceFile => {
+const addHooksToComponentInFile = (
+  hook: string | Array<WriterFunction>,
+  componentName: string,
+  sourceFile: SourceFile,
+): SourceFile => {
   pipe(
     sourceFile.getDescendantsOfKind(SyntaxKind.VariableDeclaration),
     filter((x: VariableDeclaration) => x.getName() == componentName),
     ([decl]: Array<VariableDeclaration>) => {
-      const arrowFunc: ArrowFunction = decl.getFirstChildByKindOrThrow(SyntaxKind.ArrowFunction)
-      arrowFunc.insertStatements(0, hook)
-    }
-  )
-  return sourceFile
-}
-
-const mapStateToPropsConverter = () => {}
-
+      const arrowFunc: ArrowFunction = decl.getFirstChildByKindOrThrow(
+        SyntaxKind.ArrowFunction,
+      );
+      arrowFunc.insertStatements(0, hook);
+    },
+  );
+  return sourceFile;
+};
 
 const mapDispatchToPropsTraversal =
   ([actionCreatorQualifier, moduleSpecifier]: [string, string]) =>
-    (sourceFile: SourceFile): [string, SourceFile] => {
-
-      const namedImportsAndreplacementTuples = pipe(
-	sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression),
-	curriedFilterMap((exp: CallExpression): undefined | [string, [string, string]] => {
-	  const expText: string = exp.getText()
-	  if (!expText.startsWith(actionCreatorQualifier)) {
-	    return undefined
-	  }
-	  // namedImported, expText, replacement
-	  const actionCreatorCall: string = expText.replace(actionCreatorQualifier, "");
-	  const namedImported: string = actionCreatorCall.substring(0, actionCreatorCall.indexOf("("));
-	  const replacement: string = `dispatch(${actionCreatorCall})`
-	  //console.log(namedImported, [expText, replacement])
-	  return [namedImported, [expText, replacement]]
-	}),
-      );
-      if (!namedImportsAndreplacementTuples || namedImportsAndreplacementTuples.length === 0) {
-	return [moduleSpecifier, sourceFile]
-      }
-      const [namedImports, replacementTuples] = unzip(namedImportsAndreplacementTuples)
-      const importDeclToUpdate: ImportDeclaration = sourceFile.getImportDeclarationOrThrow((decl: ImportDeclaration) => {
-	return decl.getModuleSpecifierValue().endsWith(`actions/${camelToSnakeCase(moduleSpecifier)}`)
+  (sourceFile: SourceFile): [string, SourceFile] => {
+    const namedImportsAndreplacementTuples = pipe(
+      sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression),
+      curriedFilterMap(
+        (exp: CallExpression): undefined | [string, [string, string]] => {
+          const expText: string = exp.getText();
+          if (!expText.startsWith(actionCreatorQualifier)) {
+            return undefined;
+          }
+          // namedImported, expText, replacement
+          const actionCreatorCall: string = expText.replace(
+            actionCreatorQualifier,
+            "",
+          );
+          const namedImported: string = actionCreatorCall.substring(
+            0,
+            actionCreatorCall.indexOf("("),
+          );
+          const replacement: string = `dispatch(${actionCreatorCall})`;
+          //console.log(namedImported, [expText, replacement])
+          return [namedImported, [expText, replacement]];
+        },
+      ),
+    );
+    if (
+      !namedImportsAndreplacementTuples ||
+      namedImportsAndreplacementTuples.length === 0
+    ) {
+      return [moduleSpecifier, sourceFile];
+    }
+    const [namedImports, replacementTuples] = unzip(
+      namedImportsAndreplacementTuples,
+    );
+    const importDeclToUpdate: ImportDeclaration =
+      sourceFile.getImportDeclarationOrThrow((decl: ImportDeclaration) => {
+        return decl
+          .getModuleSpecifierValue()
+          .endsWith(`actions/${camelToSnakeCase(moduleSpecifier)}`);
       });
 
-      //console.log(importDeclToUpdate.getModuleSpecifierValue(), namedImports, replacementTuples)
-      sourceFile.addImportDeclaration({
-	kind: 16,
-	namedImports: [...namedImports],
-	moduleSpecifier: importDeclToUpdate.getModuleSpecifierValue(),
-      });
+    //console.log(importDeclToUpdate.getModuleSpecifierValue(), namedImports, replacementTuples)
+    sourceFile.addImportDeclaration({
+      kind: 16,
+      namedImports: [...namedImports],
+      moduleSpecifier: importDeclToUpdate.getModuleSpecifierValue(),
+    });
 
-      return [moduleSpecifier, reduceReplaceAllInSourceFile(replacementTuples, sourceFile)];
+    return [
+      moduleSpecifier,
+      reduceReplaceAllInSourceFile(replacementTuples, sourceFile),
+    ];
+  };
+
+const mapDispatchToPropsConverter = curry(
+  (componentName: string, sourceFile: SourceFile): SourceFile => {
+    const mapDispatchStatement = sourceFile.getStatement(
+      (statement: Statement) => {
+        return statement.getText().startsWith("const mapDispatchToProps");
+      },
+    );
+
+    if (!mapDispatchStatement) {
+      return sourceFile;
+    }
+
+    const dispatchers: ObjectLiteralExpression = mapDispatchStatement
+      .getFirstDescendantByKindOrThrow(SyntaxKind.ReturnStatement)
+      .getFirstChildByKindOrThrow(SyntaxKind.ObjectLiteralExpression);
+
+    const replacementTuples: Array<[string, string]> = pipe(
+      dispatchers.getProperties(),
+      curriedFilterMap((prop: ObjectLiteralElementLike) => {
+        if (!Node.isPropertyAssignment(prop)) {
+          return undefined;
+        }
+        return pipe(
+          prop.getStructure(),
+          (struct: PropertyAssignmentStructure): [string, string] => [
+            `props.${struct.name}.`,
+            struct.name,
+          ],
+        );
+      }),
+    );
+
+    const mapDispatchIndex: number = mapDispatchStatement.getChildIndex();
+    sourceFile.removeStatement(mapDispatchIndex);
+
+    const sourceFileWithHook = addHooksToComponentInFile(
+      "const dispatch = useDispatch()",
+      componentName,
+      sourceFile,
+    );
+    const traversal = traverseArray(mapDispatchToPropsTraversal)(
+      replacementTuples,
+    );
+    return pipe(
+      traversal,
+      execute(sourceFileWithHook),
+      runCodeFixesOnSourceFile,
+    );
+  },
+);
+
+const convertPropOrVarIntoUseSelectorStatement = map(
+  (node: PropertyAssignment | VariableDeclaration): WriterFunction => {
+    const variableName: string = node.getName();
+    const initializer: string = node.getInitializerOrThrow().getText();
+    if (startsWith(initializer, "state")) {
+      return (writer: CodeBlockWriter): void => {
+        writer
+          .write(`const ${variableName} =`)
+          .space()
+          .write("useSelector((state) =>")
+          .space()
+          .write(initializer)
+          .write(")");
+      };
+    }
+    // regular variable, just return it
+    return (writer: CodeBlockWriter): void => {
+      writer.write(`const ${variableName} =`).space().write(`${initializer}`);
     };
+  },
+);
 
+const mapStateToPropsConverter = curry(
+  (componentName: string, sourceFile: SourceFile): SourceFile => {
+    const mapStateStatement = sourceFile.getStatement(
+      (statement: Statement) => {
+        return statement.getText().startsWith("const mapStateToProps");
+      },
+    );
 
+    if (!mapStateStatement) {
+      return sourceFile;
+    }
 
-const mapDispatchToPropsConverter = curry((componentName: string, sourceFile: SourceFile): SourceFile => {
+    const functionBody = mapStateStatement
+      .getFirstDescendantByKindOrThrow(SyntaxKind.ArrowFunction)
+      .getBody();
 
-  const mapDispatchStatement = sourceFile.getStatementOrThrow((statement: Statement) => {
-    return statement.getText().startsWith("const mapDispatchToProps")
-  })
-
-  const dispatchers: ObjectLiteralExpression = mapDispatchStatement
-    .getFirstDescendantByKindOrThrow(SyntaxKind.ReturnStatement)
-    .getFirstChildByKindOrThrow(SyntaxKind.ObjectLiteralExpression);
-
-
-  const replacementTuples: ReadonlyNonEmptyArray<[string, string]> = pipe(
-    dispatchers.getProperties(),
-    curriedFilterMap((prop: ObjectLiteralElementLike) => {
-      if (!Node.isPropertyAssignment(prop)) {
-	return undefined
-      }
-      return pipe(
-	prop.getStructure(),
-	(struct: PropertyAssignmentStructure): [string, string] => [`props.${struct.name}.`, struct.name]
+    const variableDeclarations: Array<VariableDeclaration> = functionBody
+      .getDescendantsOfKind(SyntaxKind.VariableDeclarationList)
+      .flatMap((x: VariableDeclarationList) =>
+        x.getChildrenOfKind(SyntaxKind.VariableDeclaration),
       )
-    })
-  )
+      .filter(identity);
 
+    const convertedVariableDeclarations: Array<WriterFunction> =
+      convertPropOrVarIntoUseSelectorStatement(variableDeclarations);
 
-  const mapDispatchIndex: number = mapDispatchStatement.getChildIndex();
-  sourceFile.removeStatement(mapDispatchIndex);
+    const stateObject: ObjectLiteralExpression = functionBody
+      .getFirstDescendantByKindOrThrow(SyntaxKind.ReturnStatement)
+      .getFirstChildByKindOrThrow(SyntaxKind.ObjectLiteralExpression);
 
-  const sourceFileWithHook = addHookToComponentInFile("const dispatch = useDispatch()", componentName, sourceFile)
-  const traversal = traverseArray(mapDispatchToPropsTraversal)(replacementTuples);
-  return pipe(
-    traversal,
-    execute(sourceFileWithHook),
-    runCodeFixesOnSourceFile
+    const stateProps: Array<PropertyAssignment> = filter(
+      (prop: ObjectLiteralElementLike): prop is PropertyAssignment => {
+        return Node.isPropertyAssignment(prop);
+      },
+    )(stateObject.getProperties());
+
+    const convertedPropertyAssignments: Array<WriterFunction> =
+      convertPropOrVarIntoUseSelectorStatement(stateProps);
+
+    const newUseSelectorHooks: Array<WriterFunction> = [
+      ...convertedVariableDeclarations,
+      ...convertedPropertyAssignments,
+    ];
+
+    const sourceFileWithHooks = addHooksToComponentInFile(
+      newUseSelectorHooks,
+      componentName,
+      sourceFile,
+    );
+    // remove mapStateStatement
+    const mapStateIndex: number = mapStateStatement.getChildIndex();
+    sourceFileWithHooks.removeStatement(mapStateIndex);
+
+    // remove props.x types values, where x is a state value
+    const traversal = traverseArray(mapStateToPropsTraversal)(stateProps);
+
+    return pipe(
+      traversal,
+      execute(sourceFileWithHooks),
+      runCodeFixesOnSourceFile,
+    );
+  },
+);
+
+const getComponentNameFromWithRouterOrConnect = (
+  sourceFile: SourceFile,
+): string => {
+  const exportStatement: ExportAssignment =
+    sourceFile.getFirstChildByKindOrThrow(SyntaxKind.ExportAssignment);
+
+  const firstCallExpression: CallExpression =
+    exportStatement.getFirstChildByKindOrThrow(SyntaxKind.CallExpression);
+
+  const firstCallExpressionText: string = firstCallExpression.getText();
+
+  const exportStatementIndex = exportStatement.getChildIndex();
+
+  if (startsWith(firstCallExpressionText, "connect")) {
+    const componentName: string = firstCallExpression
+      .getArguments()[0]
+      .getText();
+    sourceFile.removeStatement(exportStatementIndex);
+    sourceFile.insertStatements(
+      exportStatementIndex,
+      `export default ${componentName}`,
+    );
+    return componentName;
+  }
+
+  // handle withRouter
+  const componentName: string = firstCallExpression
+    .getFirstChildByKindOrThrow(SyntaxKind.CallExpression)
+    .getArguments()[0]
+    .getText();
+  sourceFile.removeStatement(exportStatementIndex);
+  sourceFile.insertStatements(
+    exportStatementIndex,
+    `export default withRouter(${componentName})`,
   );
-})
+  return componentName;
+};
 
-// const project = new Project({});
-// const sourceFile: SourceFile = project.addSourceFileAtPath("src/components/Entry/index.tsx");
-// mapDispatchToPropsConverter("Entry", sourceFile)
-// await sourceFile.save()
+const replaceConnectWithReduxHooks = async (
+  filePath: string,
+): Promise<void> => {
+  const project = new Project({});
+  const sourceFile: SourceFile = project.addSourceFileAtPath(filePath);
 
-// await convertAllHandleFunctionsInFile(simplifyTimestampEventHandler, [
-//   "src/components/OrgFile/components/TimestampEditorModal/TimestampEditor.tsx",
-//   "src/lib/timestamps.ts",
-//   "src/lib/__tests__/timestamp.unit.test.ts",
-// ]);
+  const componentName: string =
+    getComponentNameFromWithRouterOrConnect(sourceFile);
+  console.log(componentName);
 
-// const project = new Project({});
-// const rawSourceFile: SourceFile = project.addSourceFileAtPath(
-//   "src/lib/timestamps.ts",
+  const updatedSourceFile: SourceFile = pipe(
+    sourceFile,
+    mapDispatchToPropsConverter(componentName),
+    mapStateToPropsConverter(componentName),
+  );
+
+  // await updatedSourceFile.save()
+};
+
+// await replaceConnectWithReduxHooks("src/components/OrgFile/index.tsx");
+// await replaceConnectWithReduxHooks(
+//   "src/components/KeyboardShortcutsEditor/index.tsx",
 // );
-// const x = find((node: ObjectLiteralExpression) => {
-//   return !!node.getProperty("isActive") && !!node.getProperty("delayUnit");
-// })(rawSourceFile.getDescendantsOfKind(SyntaxKind.ObjectLiteralExpression));
-// console.log(map((x) => `${x.getName()}Change`)(x?.getProperties()));

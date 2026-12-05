@@ -54,11 +54,5 @@ export const REPEATERTYPESSET: Set<string> = new Set(REPEATERTYPES);
 export const DELAYTYPES: Array<DelayType> = ["-", "--"];
 export const DELAYTYPESSET: Set<string> = new Set(DELAYTYPES);
 
-export const ORGTIMESTAMPDATEKEYNAMES: ReadonlyNonEmptyArray<string> = [
-  "year",
-  "month",
-  "day",
-  "dayName",
-  "startHour",
-  "startMinute",
-];
+export const ORGTIMESTAMPDATEKEYNAMES: ReadonlyNonEmptyArray<OrgTimestampPartKey> =
+  ["year", "month", "day", "dayName", "startHour", "startMinute"];

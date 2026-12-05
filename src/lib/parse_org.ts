@@ -47,7 +47,10 @@ import type {
   OrgRawListHeaderToken,
   OrgPropertyListItem,
 } from "../Types";
-import { makeOrgTimestampPartRecord, makeOrgPlanningItemRecord } from "../Types";
+import {
+  makeOrgTimestampPartRecord,
+  makeOrgPlanningItemRecord,
+} from "../Types";
 import { ORGCHECKBOXSTATEMAPPING } from "./Constants";
 import {
   isValidRepeaterType,

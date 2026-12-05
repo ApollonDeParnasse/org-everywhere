@@ -37,7 +37,7 @@ import {
   type ReadonlyNonEmptyArray,
   flap,
   zip,
-  reduce
+  reduce,
 } from "fp-ts/ReadonlyNonEmptyArray";
 import {
   curriedSetRecord,
@@ -162,11 +162,14 @@ export const subtractTimestampUnitFromDate = (
 
 export const getTimestampPartsFromDateWithKeyNames = (
   date: Date,
-): ReadonlyNonEmptyArray<readonly [OrgTimestampPartKey, OrgTimestampPart[OrgTimestampPartKey]]> => {
+): ReadonlyNonEmptyArray<
+  readonly [OrgTimestampPartKey, OrgTimestampPart[OrgTimestampPartKey]]
+> => {
   return pipe(
     date,
     getTimestampPartsFromDate,
-    (dateParts: ReadonlyNonEmptyArray<OrgTimestampPart[OrgTimestampPartKey]>) => zip(ORGTIMESTAMPDATEKEYNAMES, dateParts)
+    (dateParts: ReadonlyNonEmptyArray<OrgTimestampPart[OrgTimestampPartKey]>) =>
+      zip(ORGTIMESTAMPDATEKEYNAMES, dateParts),
   );
 };
 
@@ -315,7 +318,9 @@ export const timestampPartObjectForDate = (
     delayUnit: undefined,
   };
 
-  const boolFuncTuples: ReadonlyNonEmptyArray<[boolean, () => Partial<OrgTimestampPart>]> = [
+  const boolFuncTuples: ReadonlyNonEmptyArray<
+    [boolean, () => Partial<OrgTimestampPart>]
+  > = [
     [withEndTime, withEndTimeCreator],
     [withRepeater, withRepeaterCreator(withStartTime)],
     [withDeadline, withDeadlineCreator(withStartTime)],
@@ -329,8 +334,8 @@ export const timestampPartObjectForDate = (
       [addValue, newValues]: [boolean, () => Partial<OrgTimestampPart>],
     ): OrgTimestampPart => {
       return addValue ? merge(orgTimestampPart, newValues()) : orgTimestampPart;
-    }
-  )(boolFuncTuples)
+    },
+  )(boolFuncTuples);
 };
 
 export const timestampPartRecordForDate = (
@@ -673,7 +678,10 @@ export const getNextRepeatDate = (
 
 const applyRepeaterReducer = (
   currTimestamp: OrgTimestampPartRecord,
-  [key, value]: readonly [OrgTimestampPartKey, OrgTimestampPart[OrgTimestampPartKey]],
+  [key, value]: readonly [
+    OrgTimestampPartKey,
+    OrgTimestampPart[OrgTimestampPartKey],
+  ],
 ): OrgTimestampPartRecord => {
   return setRecord<
     OrgTimestampPart,
@@ -682,16 +690,13 @@ const applyRepeaterReducer = (
   >(key, value, currTimestamp);
 };
 
-
 export const applyRepeater = (
   timestamp: OrgTimestampPartRecord,
   currentDate: Date,
 ): OrgTimestampPartRecord => {
-
   const repeaterType: RepeaterType | undefined = getRepeaterType(timestamp);
   const repeaterValueAsString: string | undefined = getRepeaterValue(timestamp);
   const repeaterUnit: RepeaterUnit | undefined = getRepeaterUnit(timestamp);
-
 
   if (!repeaterType || !repeaterValueAsString || !repeaterUnit) {
     return timestamp;

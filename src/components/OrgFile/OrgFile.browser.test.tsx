@@ -18,13 +18,8 @@ import {
   TESTINITIALENTRIES,
 } from "../../../test_helpers/Constants";
 import rootReducer from "../../reducers/";
-import {
-  setShouldLogIntoDrawer
-} from "../../actions/base";
-import {
-  setPath,
-  parseFile
-} from "../../actions/org";
+import { setShouldLogIntoDrawer } from "../../actions/base";
+import { setPath, parseFile } from "../../actions/org";
 import type { UserEvent, RenderResult } from "vitest/browser";
 
 const testOrgFileRenderer = async (
@@ -60,49 +55,46 @@ describe("OrgFile integration tests", async () => {
   describe("Tracking TODO state changes", async () => {
     describe("Default settings", async () => {
       test("shouldLogIntoDrawer enabled", async () => {
-	const [{ user, screen }, store] = await testOrgFileRenderer(mainTestFile);
+        const [{ user, screen }, store] =
+          await testOrgFileRenderer(mainTestFile);
         expect(store.getState().base.toJS().shouldLogIntoDrawer).toBeFalsy();
         store.dispatch(setShouldLogIntoDrawer(true));
-	expect(screen.getByText(":LOGBOOK:...").query()).toBeFalsy();
+        expect(screen.getByText(":LOGBOOK:...").query()).toBeFalsy();
 
         await user.click(screen.getByText("Another top level header"));
         await user.click(screen.getByText("A repeating todo"));
-	await user.click(screen.getByText("TODO", {exact: true}));
+        await user.click(screen.getByText("TODO", { exact: true }));
 
-	expect(screen.getByText("TODO A repeating todo")).toBeTruthy();
+        expect(screen.getByText("TODO A repeating todo")).toBeTruthy();
 
-	await user.click(screen.getByText("A repeating todo"));
-	await user.click(screen.getByText("LOGBOOK:..."));
-	expect(screen.getByText('State "DONE"')).toBeTruthy();
+        await user.click(screen.getByText("A repeating todo"));
+        await user.click(screen.getByText("LOGBOOK:..."));
+        expect(screen.getByText('State "DONE"')).toBeTruthy();
 
         // TODO has been scheduled one day into the future
         expect(screen.getByText("<2020-04-05 Sun +1d>").query()).toBeFalsy();
         expect(screen.getByText("<2020-04-06 Mon +1d>")).toBeTruthy();
-
-
       });
 
       test("shouldLogIntoDrawer disabled", async () => {
-	const [{ user, screen }, store] = await testOrgFileRenderer(mainTestFile);
+        const [{ user, screen }, store] =
+          await testOrgFileRenderer(mainTestFile);
         expect(store.getState().base.toJS().shouldLogIntoDrawer).toBeFalsy();
 
         await user.click(screen.getByText("Another top level header"));
         await user.click(screen.getByText("A repeating todo"));
 
-        await user.click(screen.getByText("TODO", {exact: true}));
+        await user.click(screen.getByText("TODO", { exact: true }));
         await user.click(screen.getByText("A repeating todo"));
 
         // After the TODO is toggled, it's still just TODO, because
         // the state got tracked
-	expect(screen.getByText("TODO A repeating todo")).toBeTruthy();
-	expect(screen.getByText('State "DONE"')).toBeTruthy();
-	expect(screen.getByText(":LOGBOOK:...").query()).toBeFalsy();
-
+        expect(screen.getByText("TODO A repeating todo")).toBeTruthy();
+        expect(screen.getByText('State "DONE"')).toBeTruthy();
+        expect(screen.getByText(":LOGBOOK:...").query()).toBeFalsy();
 
         expect(screen.getByText("<2020-04-05 Sun +1d>").query()).toBeFalsy();
         expect(screen.getByText("<2020-04-06 Mon +1d>")).toBeTruthy();
-
-
       });
     });
   });

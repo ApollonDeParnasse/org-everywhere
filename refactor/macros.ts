@@ -1,5 +1,14 @@
 import CodeBlockWriter from "code-block-writer";
-import { join, map, forEach, replace } from "lodash/fp";
+import {
+  join,
+  map,
+  forEach,
+  replace,
+  startsWith,
+  filter,
+  flatMap,
+  tail,
+} from "lodash/fp";
 import { pipe } from "fp-ts/function";
 import {
   Project,
@@ -9,9 +18,17 @@ import {
   ParameterDeclaration,
   TypeParameterDeclaration,
   PropertySignature,
+  CallExpression,
+  ExpressionStatement,
+  StructureKind,
 } from "ts-morph";
 
-import { curriedFilterMap, capitalize } from "./Utilities";
+import {
+  curriedFilterMap,
+  reduceReplaceAll,
+  replaceSourceFileText,
+  capitalize,
+} from "./Utilities";
 
 const getListOfFunctionNamesFromFile = (
   pred: (arg: string) => boolean,
@@ -208,4 +225,54 @@ const createGettersForObject = async (
   await sourceFile.save();
 };
 
-await createGettersForObject("OrgTimestampPart", "src/lib/timestamps.ts");
+///await createGettersForObject("OrgTimestampPart", "src/lib/timestamps.ts");
+
+const todos = (): void => {
+  pipe(
+    getListOfFunctionNamesFromFile(startsWith("get"), "src/lib/Holidays.ts"),
+    map((x: string): string => {
+      const lineOne = `*** TODO ${x.replace("get", "Get-")}`;
+      const lineTwo = `**** TODO test`;
+      const lineThree = `**** TODO function`;
+      return join("\n", [lineOne, lineTwo, lineThree]);
+    }),
+    join("\n"),
+    console.log,
+  );
+};
+
+const deleteConsoleLogs = async (): Promise<void> => {
+  const project = new Project({});
+  project.addSourceFilesAtPaths("src/**/*{.d.ts,.ts}");
+
+  const findConsoleLogs = (
+    sourceFile: SourceFile,
+  ): [SourceFile, Array<string>] => {
+    const expressions = pipe(
+      sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression),
+      filter((x: CallExpression) => x.getText().startsWith("console.log")),
+      map((x: CallExpression) => x.getText()),
+    );
+    return [sourceFile, expressions];
+  };
+
+  const deleteConsoleLogs = ([sourceFile, consoleLogs]: [
+    SourceFile,
+    Array<string>,
+  ]) => {
+    const valuesToReplace = map((x: string): [string, string] => [x, ""])(
+      consoleLogs,
+    );
+    return pipe(
+      sourceFile.getFullText(),
+      reduceReplaceAll(valuesToReplace),
+      (newText: string) => replaceSourceFileText(sourceFile, newText),
+    );
+  };
+
+  pipe(project.getSourceFiles(), map(findConsoleLogs), map(tail), console.log);
+
+  await project.save();
+};
+
+deleteConsoleLogs();
