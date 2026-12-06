@@ -16,6 +16,11 @@
     "macros": "vite-node refactor/macros.ts",
     "react": "vite-node refactor/react.ts"
   },
+  "husky": {
+    "hooks": {
+      "pre-commit": "pnpm format"
+    }
+  },
   "dependencies": {
     "@bity/oauth2-auth-code-pkce": "^2.13.0",
     "@reduxjs/toolkit": "^2.11.2",
@@ -87,6 +92,7 @@
     "eslint": "^9.28.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
+    "husky": "^9.1.7",
     "jsdom": "^25.0.0",
     "prettier": "^3.5.3",
     "prettier-eslint": "^16.4.2",
