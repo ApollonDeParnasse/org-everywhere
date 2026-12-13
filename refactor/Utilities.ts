@@ -1,9 +1,9 @@
 import { map, includes, reduce, isString, compact, curry } from "lodash/fp";
 import CodeBlockWriter from "code-block-writer";
 import { format } from "prettier";
-import { pipe } from "fp-ts/function";
+import { pipe, identity } from "fp-ts/function";
 import { traverseArray, execute } from "fp-ts/State";
-import { type ReadonlyNonEmptyArray } from "fp-ts/ReadonlyNonEmptyArray";
+import { filter } from "fp-ts/Array";
 import {
   Project,
   SyntaxKind,
@@ -17,6 +17,15 @@ import {
   KindToNodeMappings,
 } from "ts-morph";
 
+export const unfold = <T>(
+  unfolder: (index: number) => T,
+  arraySize: number,
+): Array<T> => {
+  return Array.from({ length: arraySize }, (_, index: number) =>
+    unfolder(index),
+  );
+};
+
 export const capitalize = (x: string) => x[0].toUpperCase() + x.slice(1);
 
 export const filterMap = <A, B>(
@@ -29,8 +38,8 @@ export const filterMap = <A, B>(
 
 export const curriedFilterMap =
   <A, B>(func: (arg: A) => B | undefined) =>
-  (array: Array<A>): ReadonlyNonEmptyArray<B> => {
-    const mapped: ReadonlyNonEmptyArray<B | undefined> = map(func)(array);
+  (array: Array<A>): Array<B> => {
+    const mapped: Array<B | undefined> = map(func)(array);
     return compact(mapped);
   };
 
@@ -45,7 +54,7 @@ export const curriedSetDifference =
   };
 
 export const reduceRemoveAll = (
-  valuesToReplace: ReadonlyNonEmptyArray<string>,
+  valuesToReplace: Array<string>,
   strToEdit: string,
 ): string => {
   return reduce(
@@ -58,10 +67,7 @@ export const reduceRemoveAll = (
 };
 
 export const reduceReplace = curry(
-  (
-    valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
-    strToEdit: string,
-  ): string => {
+  (valuesToReplace: Array<[string, string]>, strToEdit: string): string => {
     return reduce(
       (
         currStrToEdit: string,
@@ -76,10 +82,7 @@ export const reduceReplace = curry(
 );
 
 export const reduceReplaceAll = curry(
-  (
-    valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
-    strToEdit: string,
-  ): string => {
+  (valuesToReplace: Array<[string, string]>, strToEdit: string): string => {
     return reduce(
       (
         currStrToEdit: string,
@@ -95,7 +98,7 @@ export const reduceReplaceAll = curry(
 
 export const reduceReplaceAllWithFunctions = curry(
   (
-    valuesToReplace: ReadonlyNonEmptyArray<
+    valuesToReplace: Array<
       [string | RegExp, (substring: string, ...args: any[]) => string]
     >,
     strToEdit: string,
@@ -167,7 +170,7 @@ export const replaceSourceFileText = curry(
 
 export const reduceReplaceAllInSourceFile = curry(
   (
-    valuesToReplace: ReadonlyNonEmptyArray<[string, string]>,
+    valuesToReplace: Array<[string, string]>,
     sourceFile: SourceFile,
   ): SourceFile => {
     return pipe(
@@ -187,24 +190,46 @@ export const formatSourceFileText = async (
   return replaceSourceFileText(sourceFile, newText);
 };
 
-const baseCopyNode = () => {
+const baseCopyNodeAsSyntaxKind = () => {
   const tempProject = new Project({ useInMemoryFileSystem: true });
   return <TKind extends SyntaxKind>(kind: TKind) =>
-    (node: Node): KindToNodeMappings[TKind] => {
+    (node: Node | string): KindToNodeMappings[TKind] => {
       const tempFileWithNode = tempProject.createSourceFile(
         "temp",
-        node.getText(),
+        Node.isNode(node) ? node.getText() : node,
         {
           overwrite: true,
         },
       );
-      const copiedNode = tempFileWithNode.getFirstDescendantByKindOrThrow(kind);
-      return copiedNode.asKindOrThrow(kind);
+      return tempFileWithNode.getFirstDescendantByKindOrThrow(kind);
     };
 };
 
-export const copyNode = baseCopyNode();
-export const copyArrowFunction = copyNode(SyntaxKind.ArrowFunction);
+export const copyNodeAsSyntaxKind = baseCopyNodeAsSyntaxKind();
+export const copyArrowFunction = copyNodeAsSyntaxKind(SyntaxKind.ArrowFunction);
+export const copyExpressionStatement = copyNodeAsSyntaxKind(
+  SyntaxKind.ExpressionStatement,
+);
+// getFirstDescendantOrThrow<T extends Node>(condition?: (node: Node) => node is T, message?: string | (() => string)): T;
+
+const baseCopyNodeAsNodeType = () => {
+  const tempProject = new Project({ useInMemoryFileSystem: true });
+  return <T extends Node>(condition: (node: Node) => node is T) =>
+    (node: Node | string): T => {
+      const tempFileWithNode = tempProject.createSourceFile(
+        "temp",
+        Node.isNode(node) ? node.getText() : node,
+        {
+          overwrite: true,
+        },
+      );
+      return tempFileWithNode.getFirstDescendantOrThrow(condition);
+    };
+};
+export const copyNodeAsNodeType = baseCopyNodeAsNodeType();
+export const copyStatement = copyNodeAsNodeType((node: Node) =>
+  Node.isStatement(node),
+);
 
 const baseCreateNewXExpression = () => {
   const tempProject = new Project({ useInMemoryFileSystem: true });
