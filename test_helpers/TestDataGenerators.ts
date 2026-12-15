@@ -5,7 +5,6 @@ import {
   add,
   partialRight,
   flow,
-  property,
   join,
   toString,
   shuffle,
@@ -22,16 +21,15 @@ import {
 } from "lodash/fp";
 import { pipe, identity } from "fp-ts/function";
 import { mapFst, fst } from "fp-ts/Tuple";
-import { map as mapArray } from "fp-ts/Array";
 import {
   map,
-  chunksOf,
-  type ReadonlyNonEmptyArray,
-  mapWithIndex,
   intersperse,
+  chunksOf,
   flap,
+  mapWithIndex,
   head,
-} from "fp-ts/ReadonlyNonEmptyArray";
+} from "fp-ts/Array";
+
 import { match } from "ts-pattern";
 import {
   add as addDateUnits,
@@ -59,6 +57,8 @@ import type {
   OrgTableCell,
   OrgTableRow,
   OrgTable,
+  OrgLink,
+  OrgLinkRecord,
 } from "../src/Types";
 import {
   makeOrgTimestampPartRecord,
@@ -66,6 +66,8 @@ import {
   makeOrgTableRowRecord,
   makeOrgTableRecord,
   makeOrgTextRecord,
+  makeOrgLinkRecord,
+  makeOrgLinkContentsRecord,
 } from "../src/Types";
 import {
   unfold,
@@ -158,8 +160,8 @@ export const fcGenRandomBoolean = (fcGen: fc.GeneratorValue): boolean => {
 // don't use with functions
 export const fcShuffledArray = <T>(
   fcGen: fc.GeneratorValue,
-  array: ReadonlyNonEmptyArray<T>,
-): ReadonlyNonEmptyArray<T> => {
+  array: Array<T>,
+): Array<T> => {
   return fcGen(fc.shuffledSubarray, array, {
     minLength: array.length,
     maxLength: array.length,
@@ -216,20 +218,20 @@ export const curriedFCGenRandomShuffledSubarray =
 
 export const fcGenRandomItemFromArray = <T>(
   fcGen: fc.GeneratorValue,
-  testArray: ReadonlyNonEmptyArray<T>,
+  testArray: Array<T>,
 ): T => {
   return fcGen(fc.constantFrom, ...shuffle(testArray));
 };
 
 export const curriedFCRandomItemFromArray =
-  <T>(testArray: ReadonlyNonEmptyArray<T>) =>
+  <T>(testArray: Array<T>) =>
   (fcGen: fc.GeneratorValue): T => {
     return fcGen(fc.constantFrom, ...shuffle(testArray));
   };
 
 export const flippedFCRandomItemFromArray =
   (fcGen: fc.GeneratorValue) =>
-  <T>(testArray: ReadonlyNonEmptyArray<T>): T => {
+  <T>(testArray: Array<T>): T => {
     return fcGen(fc.constantFrom, ...shuffle(testArray));
   };
 
@@ -246,7 +248,7 @@ export const fcNRandomArrayIndicesAsIntegers = curry(
       (indices: Array<string>): Array<string> => {
         return fcShuffledSubarray(count, fcGen, indices);
       },
-      mapArray(parseInt),
+      map(parseInt),
     );
   },
 );
@@ -254,8 +256,8 @@ export const fcNRandomArrayIndicesAsIntegers = curry(
 export const fcGetRandomArrayChunk = curry(
   <T>(
     fcGen: fc.GeneratorValue,
-    [testArray, testChunkSize]: [ReadonlyNonEmptyArray<T>, number],
-  ): ReadonlyNonEmptyArray<T> => {
+    [testArray, testChunkSize]: [Array<T>, number],
+  ): Array<T> => {
     return pipe(
       testArray,
       chunksOf(testChunkSize),
@@ -341,6 +343,11 @@ export const fcGenRandomIntegerBetween0And1000 = partialRight(
   [[0, 1000]],
 );
 
+export const fcGenRandomIntegerBetween0And10 = partialRight(
+  fcGenRandomIntegerInRange,
+  [[0, 10]],
+);
+
 const defaultConvertFCGenIntoRandomGen =
   <T>(generator: (randomNumber: number, fcGen: fc.GeneratorValue) => T) =>
   (fcGen: fc.GeneratorValue): T => {
@@ -398,7 +405,7 @@ export const plusRandomNumberBetweenZeroAnd100 = plusRandomNumberInRange([
 
 export const fcOneRandomArrayIndexAsInteger = <T>(
   fcGen: fc.GeneratorValue,
-  array: ReadonlyNonEmptyArray<T>,
+  array: Array<T>,
 ): number => {
   return pipe(
     array,
@@ -410,7 +417,7 @@ export const fcOneRandomArrayIndexAsInteger = <T>(
 
 export const curriedFCOneRandomArrayIndexAsInteger =
   (fcGen: fc.GeneratorValue) =>
-  <T>(array: ReadonlyNonEmptyArray<T>): number => {
+  <T>(array: Array<T>): number => {
     return pipe(
       array,
       size,
@@ -421,7 +428,7 @@ export const curriedFCOneRandomArrayIndexAsInteger =
 
 export const fcGenRandomItemFromArrayWithIndex = <T>(
   fcGen: fc.GeneratorValue,
-  testArray: ReadonlyNonEmptyArray<T>,
+  testArray: Array<T>,
 ): [T, number] => {
   return pipe(
     testArray,
@@ -432,7 +439,7 @@ export const fcGenRandomItemFromArrayWithIndex = <T>(
 
 export const curriedFCGenRandomItemFromArrayWithIndex =
   <T>(fcGen: fc.GeneratorValue) =>
-  (testArray: ReadonlyNonEmptyArray<T>): [T, number] => {
+  (testArray: Array<T>): [T, number] => {
     return pipe(
       testArray,
       fcOneRandomArrayIndexAsInteger(fcGen),
@@ -441,7 +448,7 @@ export const curriedFCGenRandomItemFromArrayWithIndex =
   };
 
 export const fcCallRandomFCGen = <T>(
-  arrayOfFCGens: ReadonlyNonEmptyArray<(fcGen: fc.GeneratorValue) => T>,
+  arrayOfFCGens: Array<(fcGen: fc.GeneratorValue) => T>,
   fcGen: fc.GeneratorValue,
 ): T => {
   // shuffledSubarray causes issues when given arrays of functions
@@ -450,7 +457,7 @@ export const fcCallRandomFCGen = <T>(
 };
 
 export const curriedFCCallRandomFCGen =
-  <T>(arrayOfFCGens: ReadonlyNonEmptyArray<(fcGen: fc.GeneratorValue) => T>) =>
+  <T>(arrayOfFCGens: Array<(fcGen: fc.GeneratorValue) => T>) =>
   (fcGen: fc.GeneratorValue): T => {
     // shuffledSubarray causes issues when given arrays of functions
     const index: number = fcOneRandomArrayIndexAsInteger(fcGen, arrayOfFCGens);
@@ -458,7 +465,7 @@ export const curriedFCCallRandomFCGen =
   };
 
 export const fcCallRandomFCGenWithArg = <A, B>(
-  arrayOfFCGens: ReadonlyNonEmptyArray<(arg: A, fcGen: fc.GeneratorValue) => B>,
+  arrayOfFCGens: Array<(arg: A, fcGen: fc.GeneratorValue) => B>,
   arg: A,
   fcGen: fc.GeneratorValue,
 ): B => {
@@ -468,9 +475,7 @@ export const fcCallRandomFCGenWithArg = <A, B>(
 };
 
 export const fcCallRandomFCGenWithTwoArgs = <A, B, C>(
-  arrayOfFCGens: ReadonlyNonEmptyArray<
-    (argOne: A, argTwo: B, fcGen: fc.GeneratorValue) => C
-  >,
+  arrayOfFCGens: Array<(argOne: A, argTwo: B, fcGen: fc.GeneratorValue) => C>,
   argOne: A,
   argTwo: B,
   fcGen: fc.GeneratorValue,
@@ -482,23 +487,23 @@ export const fcCallRandomFCGenWithTwoArgs = <A, B, C>(
 
 export const fcGenRandomArrayChunkSize = <T>(
   fcGen: fc.GeneratorValue,
-  array: ReadonlyNonEmptyArray<T>,
+  array: Array<T>,
 ): number => {
   return fcGenRandomIntegerInRange(fcGen, [1, size(array)]);
 };
 
 export const fcGenRandomArrayChunkOfRandomSize = <T>(
   fcGen: fc.GeneratorValue,
-  array: ReadonlyNonEmptyArray<T>,
-): ReadonlyNonEmptyArray<T> => {
+  array: Array<T>,
+): Array<T> => {
   const chunkSize = fcGenRandomArrayChunkSize(fcGen, array);
   return fcGetRandomArrayChunk(fcGen, [array, chunkSize]);
 };
 
 export const fcGenUniqueRandomArrayChunkOfRandomSize = <T>(
   fcGen: fc.GeneratorValue,
-  array: ReadonlyNonEmptyArray<T>,
-): ReadonlyNonEmptyArray<T> => {
+  array: Array<T>,
+): Array<T> => {
   const chunkSize = fcGenRandomArrayChunkSize(fcGen, array);
   return pipe(fcGetRandomArrayChunk(fcGen, [array, chunkSize]), uniq);
 };
@@ -509,7 +514,7 @@ export const fcUnfoldRandomRangeChunk = curry(
     chunkSize: number,
     unfolder: <T>(index: number) => T,
     fcGen: fc.GeneratorValue,
-  ): [ReadonlyNonEmptyArray<T>, number] => {
+  ): [Array<T>, number] => {
     const chunkNumber = pipe(
       rangeStart,
       subtract(rangeEnd),
@@ -523,7 +528,7 @@ export const fcUnfoldRandomRangeChunk = curry(
         rangeEnd,
       ]),
       identity,
-    ])(chunkNumber) as [ReadonlyNonEmptyArray<T>, number];
+    ])(chunkNumber) as [Array<T>, number];
   },
 );
 
@@ -533,7 +538,7 @@ export const fcUnfoldRandomNaturalNumberRangeChunk = curry(
     chunkSize: number,
     unfolder: <T>(index: number) => T,
     fcGen: fc.GeneratorValue,
-  ): [ReadonlyNonEmptyArray<T>, number] => {
+  ): [Array<T>, number] => {
     return fcUnfoldRandomRangeChunk([0, rangeMax], chunkSize, unfolder, fcGen);
   },
 );
@@ -542,7 +547,7 @@ export const fcNRandomArrayIndicesAsStrings = curry(
   <T>(
     fcGen: fc.GeneratorValue,
     count: number,
-    array: ReadonlyNonEmptyArray<T>,
+    array: Array<T>,
   ): Array<string> => {
     return fcGen(fc.shuffledSubarray, Object.keys(array), {
       minLength: count,
@@ -586,7 +591,7 @@ export const fcGenRandomFloatBetweenZeroAndOneExclusive = (
 export const fcArrayOfNFloatsBetweenZeroAndOne = (
   fcGen: fc.GeneratorValue,
   floatCount: number,
-): ReadonlyNonEmptyArray<number> => {
+): Array<number> => {
   return unfold(
     (_: number) => fcGenRandomFloatBetweenZeroAndOneExclusive(fcGen),
     floatCount,
@@ -613,13 +618,13 @@ export const fcNLengthArrayOfDoublesInRange = curry<
   [number, number],
   number,
   fc.GeneratorValue,
-  ReadonlyNonEmptyArray<number>
+  Array<number>
 >(
   (
     range: [number, number],
     arrayLength: number,
     fcGen: fc.GeneratorValue,
-  ): ReadonlyNonEmptyArray<number> => {
+  ): Array<number> => {
     return unfold(
       (_: number) => fcGenRandomDoubleInRange(range, fcGen),
       arrayLength,
@@ -631,13 +636,13 @@ export const fcArrayOfNIntegersInRange = curry<
   [number, number],
   number,
   fc.GeneratorValue,
-  ReadonlyNonEmptyArray<number>
+  Array<number>
 >(
   (
     range: [number, number],
     arrayLength: number,
     fcGen: fc.GeneratorValue,
-  ): ReadonlyNonEmptyArray<number> => {
+  ): Array<number> => {
     return unfold(
       (_: number) => fcGenRandomIntegerInRange(fcGen, range),
       arrayLength,
@@ -712,7 +717,7 @@ export const fcNLengthUniqueXArrayGenerator = curry(
     valueTransformer: <T>(x: number) => T,
     fcGen: fc.GeneratorValue,
     arraySize: number,
-  ): ReadonlyNonEmptyArray<T> => {
+  ): Array<T> => {
     return pipe(
       fcGen,
       fcGenRandomInteger,
@@ -737,7 +742,7 @@ export const fcArrayOfXNatNumbersWithMaxGenerator = curry(
     fcGen: fc.GeneratorValue,
     maxValue: number,
     arraySize: number,
-  ): ReadonlyNonEmptyArray<number> => {
+  ): Array<number> => {
     const randomNat: number = fcGenRandomNaturalNumberWithMax(maxValue, fcGen);
     return unfoldAndShuffleArray(arraySize)(
       flow([add(randomNat), simpleModularArithmetic(addOne, maxValue)]),
@@ -747,7 +752,7 @@ export const fcArrayOfXNatNumbersWithMaxGenerator = curry(
 
 export const fcNLengthArrayOfXGenerator =
   <T>(unfolder: (index: number) => T, range: [number, number]) =>
-  (fcGen: fc.GeneratorValue, arraySize: number): ReadonlyNonEmptyArray<T> => {
+  (fcGen: fc.GeneratorValue, arraySize: number): Array<T> => {
     const randomStart = fcGenRandomIntegerInRange(fcGen, range);
     const values = unfold(
       (index: number): T => unfolder(index + randomStart),
@@ -777,7 +782,7 @@ export const nonZeroBoundedModularAdditionForUPPERALPHACHARACTERRANGE =
 export const fcNLengthNonSpaceCharactersArrayGenerator = (
   fcGen: fc.GeneratorValue,
   count: number,
-): ReadonlyNonEmptyArray<string> => {
+): Array<string> => {
   return fcNLengthArrayOfXGenerator(
     (index: number): string =>
       nonZeroBoundedModularAdditionForTESTNONSPACESCHARACTERRANGE(1, index),
@@ -788,7 +793,7 @@ export const fcNLengthNonSpaceCharactersArrayGenerator = (
 export const fcNLengthLowerAlphaStringArrayGenerator = (
   fcGen: fc.GeneratorValue,
   count: number,
-): ReadonlyNonEmptyArray<string> => {
+): Array<string> => {
   return fcNLengthArrayOfXGenerator(
     (index: number): string =>
       nonZeroBoundedModularAdditionForLOWERALPHACHARACTERRANGE(1, index),
@@ -799,7 +804,7 @@ export const fcNLengthLowerAlphaStringArrayGenerator = (
 export const fcNLengthUpperAlphaStringArrayGenerator = (
   fcGen: fc.GeneratorValue,
   count: number,
-): ReadonlyNonEmptyArray<string> => {
+): Array<string> => {
   return fcNLengthArrayOfXGenerator(
     (index: number): string =>
       nonZeroBoundedModularAdditionForUPPERALPHACHARACTERRANGE(1, index),
@@ -810,7 +815,7 @@ export const fcNLengthUpperAlphaStringArrayGenerator = (
 export const fcNLengthStringGeneratorMV = (
   stringLength: number,
   fcGen: fc.GeneratorValue,
-): [string, ReadonlyNonEmptyArray<string>] => {
+): [string, Array<string>] => {
   const strings = fcNLengthNonSpaceCharactersArrayGenerator(
     fcGen,
     stringLength,
@@ -975,10 +980,7 @@ export const fcGenRandomColorObject = (
 };
 
 export const fcNLengthArrayOfRandomColorObjects = curry(
-  (
-    count: number,
-    fcGen: fc.GeneratorValue,
-  ): ReadonlyNonEmptyArray<ColorObject> => {
+  (count: number, fcGen: fc.GeneratorValue): Array<ColorObject> => {
     return unfold(
       (_: number): ColorObject => fcGenRandomColorObject(fcGen),
       count,
@@ -1057,7 +1059,7 @@ const fcGenDuration = (
 export const fcGenValidJSDateObjectRange = (
   withStartTime: boolean,
   fcGen: fc.GeneratorValue,
-): ReadonlyNonEmptyArray<Date> => {
+): Array<Date> => {
   const startDate: Date = fcGenValidJSDateObject(fcGen, withStartTime);
   const durationToAdd = fcGenDuration(withStartTime, fcGen);
   const endDate: Date = addDateUnits(durationToAdd, startDate);
@@ -1160,13 +1162,12 @@ export const fcGenRandomTimeStringMV = flow([
 ]);
 
 export const fcGenTimeRangeParts = (
-  [startHour, startMinute]: ReadonlyNonEmptyArray<string>,
+  [startHour, startMinute]: Array<string>,
   fcGen: fc.GeneratorValue,
-): ReadonlyNonEmptyArray<string> => {
-  const [
-    startHourAsNumber,
-    startMinuteAsNumber,
-  ]: ReadonlyNonEmptyArray<number> = map(parseInt)([startHour, startMinute]);
+): Array<string> => {
+  const [startHourAsNumber, startMinuteAsNumber]: Array<number> = map(parseInt)(
+    [startHour, startMinute],
+  );
   const endHourAsNumber: number = fcGenRandomIntegerInRange(fcGen, [
     startHourAsNumber,
     24,
@@ -1206,7 +1207,7 @@ export const fcGenOrgTimestampPartObject = (
 
   const [startHour, startMinute, endHour, endMinute]:
     | [string, string, undefined, undefined]
-    | ReadonlyNonEmptyArray<string> = withEndTime
+    | Array<string> = withEndTime
     ? fcGenTimeRangeParts(startTimeParts, fcGen)
     : [startTimeParts[0], startTimeParts[1], undefined, undefined];
 
@@ -1522,13 +1523,13 @@ export const fcGenOrgTimestampPartRecordWithRepeater = (
       ),
     )
     .with("++", (): [OrgTimestampPartRecord, Date, OrgTimestampPart] =>
-      fcGenOrgTimestampPartRecordWithCatchupRepeater(
+      fcGenOrgTimestampPartRecordWithCumulateRepeater(
         { withStartTime, withDeadline },
         fcGen,
       ),
     )
     .with(".+", (): [OrgTimestampPartRecord, Date, OrgTimestampPart] =>
-      fcGenOrgTimestampPartRecordWithRestartRepeater(
+      fcGenOrgTimestampPartRecordWithCumulateRepeater(
         { withStartTime, withDeadline },
         fcGen,
       ),
@@ -1543,7 +1544,7 @@ export const fcGenRandomOrgTimestampPartRecordWithRepeater = (
     (_: number): boolean => fcGenRandomBoolean(fcGen),
     2,
   );
-  const REPEATERFUNCS: ReadonlyNonEmptyArray<
+  const REPEATERFUNCS: Array<
     (
       {
         withStartTime,
@@ -1604,11 +1605,7 @@ type TableGenerator = (
   cellValueCreator: CellValueCreator,
   rowColumnCounts: [number, number],
   fcGen: fc.GeneratorValue,
-) => [
-  string,
-  OrgTableRecord,
-  ReadonlyNonEmptyArray<ReadonlyNonEmptyArray<[OrgTableCellValue, string]>>,
-];
+) => [string, OrgTableRecord, Array<Array<[OrgTableCellValue, string]>>];
 
 export const createTestOrgTableCellRecord = ([value, rawContents]: [
   OrgTableCellValue,
@@ -1625,7 +1622,7 @@ export const createTestOrgTableCellRecord = ([value, rawContents]: [
 };
 
 export const createTestOrgTableRowRecord = (
-  contents: ReadonlyNonEmptyArray<OrgTableCellRecord> | "hline",
+  contents: Array<OrgTableCellRecord> | "hline",
 ): OrgTableRowRecord => {
   const rowObject: OrgTableRow = {
     id: testIDCreator(),
@@ -1637,7 +1634,7 @@ export const createTestOrgTableRowRecord = (
 };
 
 export const createTestOrgTableRecord = (
-  rows: ReadonlyNonEmptyArray<OrgTableRowRecord>,
+  rows: Array<OrgTableRowRecord>,
   rawContents: string,
 ): OrgTableRecord => {
   const tableObject: OrgTable = {
@@ -1653,8 +1650,8 @@ export const createTestOrgTableRecord = (
 
 export const convertCellValuesToRows = (
   columnCount: number,
-  cellValues: ReadonlyNonEmptyArray<[OrgTableCellValue, string]>,
-): ReadonlyNonEmptyArray<OrgTableRowRecord> => {
+  cellValues: Array<[OrgTableCellValue, string]>,
+): Array<OrgTableRowRecord> => {
   return pipe(
     cellValues,
     map(createTestOrgTableCellRecord),
@@ -1664,11 +1661,9 @@ export const convertCellValuesToRows = (
 };
 
 export const getColumnWidthsForTestTable = (
-  values: ReadonlyNonEmptyArray<
-    ReadonlyNonEmptyArray<[OrgTableCellValue, string]>
-  >,
-): ReadonlyNonEmptyArray<number> => {
-  const [columnCount, rowCount]: ReadonlyNonEmptyArray<number> = flap(values)([
+  values: Array<Array<[OrgTableCellValue, string]>>,
+): Array<number> => {
+  const [columnCount, rowCount]: Array<number> = flap(values)([
     (x) => pipe(x, head, size),
     size,
   ]);
@@ -1682,8 +1677,8 @@ export const getColumnWidthsForTestTable = (
 };
 
 export const createTestOrgTableRowString =
-  (columnWidths: ReadonlyNonEmptyArray<number>) =>
-  (row: ReadonlyNonEmptyArray<[OrgTableCellValue, string]>): string => {
+  (columnWidths: Array<number>) =>
+  (row: Array<[OrgTableCellValue, string]>): string => {
     return pipe(
       row,
       mapWithIndex(
@@ -1706,17 +1701,15 @@ export const createTestOrgTableRowString =
 
 export const createTestOrgTableRowStrings = curry(
   (
-    values: ReadonlyNonEmptyArray<
-      ReadonlyNonEmptyArray<[OrgTableCellValue, string]>
-    >,
-    columnWidths: ReadonlyNonEmptyArray<number>,
-  ): ReadonlyNonEmptyArray<string> => {
+    values: Array<Array<[OrgTableCellValue, string]>>,
+    columnWidths: Array<number>,
+  ): Array<string> => {
     return map(createTestOrgTableRowString(columnWidths))(values);
   },
 );
 
 export const createTestOrgTableHlineString = (
-  columnWidths: ReadonlyNonEmptyArray<number>,
+  columnWidths: Array<number>,
 ): string => {
   return pipe(
     columnWidths,
@@ -1733,9 +1726,7 @@ export const createTestOrgTableHlineString = (
 };
 
 export const createTestOrgTableStringWithoutHlines = (
-  values: ReadonlyNonEmptyArray<
-    ReadonlyNonEmptyArray<[OrgTableCellValue, string]>
-  >,
+  values: Array<Array<[OrgTableCellValue, string]>>,
 ): string => {
   return pipe(
     values,
@@ -1746,13 +1737,10 @@ export const createTestOrgTableStringWithoutHlines = (
 };
 
 export const createTestOrgTableStringWithHlines = (
-  values: ReadonlyNonEmptyArray<
-    ReadonlyNonEmptyArray<[OrgTableCellValue, string]>
-  >,
+  values: Array<Array<[OrgTableCellValue, string]>>,
 ): string => {
-  const columnWidths: ReadonlyNonEmptyArray<number> =
-    getColumnWidthsForTestTable(values);
-  const rowStrings: ReadonlyNonEmptyArray<string> =
+  const columnWidths: Array<number> = getColumnWidthsForTestTable(values);
+  const rowStrings: Array<string> =
     createTestOrgTableRowStrings(values)(columnWidths);
 
   const hline: string = createTestOrgTableHlineString(columnWidths);
@@ -1763,10 +1751,7 @@ export const fcGenOrgTableHelper = (
   cellValueCreator: CellValueCreator,
   [rows, columns]: [number, number],
   fcGen: fc.GeneratorValue,
-): [
-  ReadonlyNonEmptyArray<OrgTableRowRecord>,
-  ReadonlyNonEmptyArray<ReadonlyNonEmptyArray<[OrgTableCellValue, string]>>,
-] => {
+): [Array<OrgTableRowRecord>, Array<Array<[OrgTableCellValue, string]>>] => {
   const totalCells = rows * columns;
   const cellValues = unfold((index: number): [OrgTableCellValue, string] => {
     return cellValueCreator(index, fcGen);
@@ -1779,11 +1764,7 @@ export const fcGenOrgTableWithoutHlines = (
   cellValueCreator: CellValueCreator,
   rowColumnCountTuple: [number, number],
   fcGen: fc.GeneratorValue,
-): [
-  string,
-  OrgTableRecord,
-  ReadonlyNonEmptyArray<ReadonlyNonEmptyArray<[OrgTableCellValue, string]>>,
-] => {
+): [string, OrgTableRecord, Array<Array<[OrgTableCellValue, string]>>] => {
   const [tableRows, tableValues] = fcGenOrgTableHelper(
     cellValueCreator,
     rowColumnCountTuple,
@@ -1799,11 +1780,7 @@ export const fcGenOrgTableWithHlines = (
   cellValueCreator: CellValueCreator,
   rowColumnCountTuple: [number, number],
   fcGen: fc.GeneratorValue,
-): [
-  string,
-  OrgTableRecord,
-  ReadonlyNonEmptyArray<ReadonlyNonEmptyArray<[OrgTableCellValue, string]>>,
-] => {
+): [string, OrgTableRecord, Array<Array<[OrgTableCellValue, string]>>] => {
   const [tableRows, tableValues] = fcGenOrgTableHelper(
     cellValueCreator,
     rowColumnCountTuple,
@@ -1815,7 +1792,7 @@ export const fcGenOrgTableWithHlines = (
     intersperseWith(
       (): OrgTableRowRecord => createTestOrgTableRowRecord("hline"),
     ),
-    (rows: ReadonlyNonEmptyArray<OrgTableRowRecord>): OrgTableRecord =>
+    (rows: Array<OrgTableRowRecord>): OrgTableRecord =>
       createTestOrgTableRecord(rows, table),
   );
 
@@ -1829,7 +1806,7 @@ export const defaultCreateRandomFCGenOrgTableGenerator =
   ): [
     string,
     OrgTableRecord,
-    ReadonlyNonEmptyArray<ReadonlyNonEmptyArray<[OrgTableCellValue, string]>>,
+    Array<Array<[OrgTableCellValue, string]>>,
     number,
     number,
   ] => {
@@ -1865,7 +1842,7 @@ export const defaultCreateRandomFCGenOrgTableGenerator =
     const result: [
       string,
       OrgTableRecord,
-      ReadonlyNonEmptyArray<ReadonlyNonEmptyArray<[OrgTableCellValue, string]>>,
+      Array<Array<[OrgTableCellValue, string]>>,
     ] = tableGenerator(cellValueCreator, rowColumnCountTuple, fcGen);
     return [...result, ...rowColumnCountTuple];
   };
@@ -1878,4 +1855,93 @@ export const defaultFCGenRandomOrgTableWithHlines =
 export const defaultFCGenRandomOrgTable = curriedFCCallRandomFCGen([
   defaultFCGenRandomOrgTableWithHlines,
   defaultFCGenRandomOrgTableWithoutHlines,
+]);
+
+export const fcGenFilePath = (fcGen: fc.GeneratorValue): string => {
+  const filename: string = fcGen(fc.domain);
+  const directoriesCount: number = fcGenRandomIntegerBetween0And10(fcGen);
+  if (directoriesCount === 0) {
+    return filename;
+  }
+  const directories: Array<string> = fcNLengthLowerAlphaStringArrayGenerator(
+    fcGen,
+    directoriesCount,
+  );
+  return join("/")([...directories, filename]);
+};
+
+export const fcGenOrgLinkTypeXWithoutDescription =
+  (linkGenerator: (fcGen: fc.GeneratorValue) => string) =>
+  (fcGen: fc.GeneratorValue): [string, OrgLinkRecord] => {
+    const uri = linkGenerator(fcGen);
+    const rawContents: string = `[[${uri}]]`;
+    const orgLinkElement: OrgLink = {
+      id: testIDCreator(),
+      type: "link",
+      uri,
+      rawContents,
+    };
+
+    return [rawContents, makeOrgLinkRecord(orgLinkElement)];
+  };
+
+export const fcGenOrgLinkTypeXWithDescription =
+  (linkGenerator: (fcGen: fc.GeneratorValue) => string) =>
+  (fcGen: fc.GeneratorValue): [string, OrgLinkRecord] => {
+    const uri = linkGenerator(fcGen);
+    const description: string =
+      fcGenRandomLengthLowerAlphaStringGenerator(fcGen);
+    const rawContents: string = `[[${uri}][${description}]]`;
+    const orgLinkElement: OrgLink = {
+      id: testIDCreator(),
+      type: "link",
+      uri,
+      description,
+      rawContents,
+    };
+
+    return [rawContents, makeOrgLinkRecord(orgLinkElement)];
+  };
+
+export const fcGenOrgUrlLinkWithoutDescription =
+  fcGenOrgLinkTypeXWithoutDescription((fcGen: fc.GeneratorValue): string =>
+    fcGen(fc.webUrl),
+  );
+export const fcGenOrgUrlLinkWithDescription = fcGenOrgLinkTypeXWithDescription(
+  (fcGen: fc.GeneratorValue): string => fcGen(fc.webUrl),
+);
+
+export const fcGenOrgFileLinkWithoutDescription =
+  fcGenOrgLinkTypeXWithoutDescription(
+    (fcGen: fc.GeneratorValue): string => `file:${fcGenFilePath(fcGen)}`,
+  );
+export const fcGenOrgFileLinkWithDescription = fcGenOrgLinkTypeXWithDescription(
+  (fcGen: fc.GeneratorValue): string => `file:${fcGenFilePath(fcGen)}`,
+);
+
+export const fcGenRandomOrgUrlLinkText = curriedFCCallRandomFCGen([
+  fcGenOrgUrlLinkWithoutDescription,
+  fcGenOrgUrlLinkWithDescription,
+]);
+
+export const fcGenRandomOrgFileLinkText = curriedFCCallRandomFCGen([
+  fcGenOrgFileLinkWithoutDescription,
+  fcGenOrgFileLinkWithDescription,
+]);
+
+export const fcGenRandomOrgLinkWithDescription = curriedFCCallRandomFCGen([
+  fcGenOrgFileLinkWithDescription,
+  fcGenOrgUrlLinkWithDescription,
+]);
+
+export const fcGenRandomOrgLinkWithoutDescription = curriedFCCallRandomFCGen([
+  fcGenOrgFileLinkWithoutDescription,
+  fcGenOrgUrlLinkWithoutDescription,
+]);
+
+export const fcGenRandomOrgLink = curriedFCCallRandomFCGen([
+  fcGenOrgFileLinkWithoutDescription,
+  fcGenOrgFileLinkWithDescription,
+  fcGenOrgUrlLinkWithoutDescription,
+  fcGenOrgUrlLinkWithDescription,
 ]);

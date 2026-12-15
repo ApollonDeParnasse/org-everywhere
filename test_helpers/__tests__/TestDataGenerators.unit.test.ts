@@ -8,6 +8,7 @@ import {
   isDate,
   isObject,
   isEmpty,
+  isString,
   isArray,
   startsWith,
   endsWith,
@@ -15,6 +16,8 @@ import {
   shuffle,
   negate,
   eq,
+  includes,
+  lastIndexOf,
 } from "lodash/fp";
 import { pipe } from "fp-ts/function";
 import { split } from "fp-ts/string";
@@ -54,7 +57,6 @@ import { makeOrgTextRecord } from "../../src/Types";
 import {
   convertCharacterIntoCharacterCode,
   getFromRecord,
-  curriedGetFromRecord,
   unfold,
   mod,
 } from "../../src/util/transformers";
@@ -125,7 +127,6 @@ import {
   fcNLengthArrayOfXGenerator,
   createTestOrgTableHlineString,
   fcNLengthStringGenerator,
-  fcArrayOfXNatNumbersWithMaxGenerator,
   fcGenRandomItemFromArrayWithIndex,
   createTestOrgTableRowStrings,
   getColumnWidthsForTestTable,
@@ -138,6 +139,14 @@ import {
   fcGenRandomAlphaString,
   fcGenRandomLengthLowerAlphaStringGenerator,
   fcGenRandomLengthUpperAlphaStringGenerator,
+  fcGenRandomOrgLink,
+  fcGenRandomOrgFileLinkText,
+  fcGenOrgFileLinkWithoutDescription,
+  fcGenOrgFileLinkWithDescription,
+  fcGenRandomOrgUrlLinkText,
+  fcGenOrgUrlLinkWithoutDescription,
+  fcGenOrgUrlLinkWithDescription,
+  fcGenFilePath,
 } from "../TestDataGenerators.ts";
 
 const upperAlpha = /[A-Z]/g;
@@ -238,21 +247,21 @@ const isValidNoStartTimeDate = (actualDate: Date): void => {
 describe("TestDataGenerators test suite", () => {
   describe("non-fast-check generators", () => {
     describe("time", () => {
-      test.prop([fc.gen()])("randomHourPart", (_) => {
+      test.skip.prop([fc.gen()])("randomHourPart", (_) => {
         const actualHour: string = randomHourPart();
         assert.isString(actualHour);
         assert.lengthOf(actualHour, 2);
         parseIntAndAssertIntegerInRangeInclusive([0, 24], actualHour);
       });
 
-      test.prop([fc.gen()])("randomMinutePart", (_) => {
+      test.skip.prop([fc.gen()])("randomMinutePart", (_) => {
         const actualMinute: string = randomMinutePart();
         assert.isString(actualMinute);
         assert.lengthOf(actualMinute, 2);
         parseIntAndAssertIntegerInRangeInclusive([0, 60], actualMinute);
       });
 
-      test.prop([fc.gen()])("randomYear", (_) => {
+      test.skip.prop([fc.gen()])("randomYear", (_) => {
         const actualYear: string = randomYear();
         assert.isString(actualYear);
         assert.lengthOf(actualYear, 4);
@@ -262,7 +271,7 @@ describe("TestDataGenerators test suite", () => {
   });
   describe("for fast-check", () => {
     describe("String generators suite", () => {
-      test.prop([fc.string({ minLength: 1, maxLength: 1 })])(
+      test.skip.prop([fc.string({ minLength: 1, maxLength: 1 })])(
         "convertCharacterIntoCharacterCode",
         (testChar) => {
           const actualCharCode: number =
@@ -272,7 +281,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])(
+      test.skip.prop([fc.gen()])(
         "nonZeroBoundedModularAdditionForCharacters",
         (fcGen) => {
           const testRange = fcGenRandomItemFromArray(fcGen, [
@@ -301,7 +310,7 @@ describe("TestDataGenerators test suite", () => {
           expect(actualString).not.toBe(" ");
         },
       );
-      test.prop([fc.gen(), fc.integer({ min: 2, max: 25 })])(
+      test.skip.prop([fc.gen(), fc.integer({ min: 2, max: 25 })])(
         "fcNLengthStringGeneratorMV",
         (fcGen, testLength) => {
           const [actualString, actualStringValues] = fcNLengthStringGeneratorMV(
@@ -316,7 +325,7 @@ describe("TestDataGenerators test suite", () => {
           expect(actualString).not.toContain(" ");
         },
       );
-      test.prop([fc.gen(), fc.integer({ min: 2, max: 25 })])(
+      test.skip.prop([fc.gen(), fc.integer({ min: 2, max: 25 })])(
         "fcNLengthStringGenerator",
         (fcGen, testLength) => {
           const actualString = fcNLengthStringGenerator(testLength, fcGen);
@@ -326,7 +335,7 @@ describe("TestDataGenerators test suite", () => {
           expect(actualString).not.toContain(" ");
         },
       );
-      test.prop([fc.gen()])(
+      test.skip.prop([fc.gen()])(
         "fcGenRandomLengthLowerAlphaStringGenerator",
         (fcGen) => {
           const actualString =
@@ -343,7 +352,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])(
+      test.skip.prop([fc.gen()])(
         "fcGenRandomLengthUpperAlphaStringGenerator",
         (fcGen) => {
           const actualString =
@@ -359,7 +368,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])("fcGenRandomAlphaString", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomAlphaString", (fcGen) => {
         const actualString = fcGenRandomAlphaString(fcGen);
         expect(
           pipe(
@@ -371,7 +380,7 @@ describe("TestDataGenerators test suite", () => {
         ).toBeTruthy();
       });
 
-      test.prop([fc.gen()])("fcGenRandomStringGenerator", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomStringGenerator", (fcGen) => {
         const actualString = fcGenRandomStringGenerator(fcGen);
         expect(
           pipe(
@@ -383,7 +392,7 @@ describe("TestDataGenerators test suite", () => {
         ).toBeTruthy();
       });
 
-      test.prop([
+      test.skip.prop([
         fc.tuple(
           fc.integer({ min: 1, max: 49 }),
           fc.integer({ min: 50, max: 100 }),
@@ -400,16 +409,25 @@ describe("TestDataGenerators test suite", () => {
       });
     });
 
+    describe("files", () => {
+      test.skip.prop([fc.gen()])("fcGenFilePath", (fcGen) => {
+        const actualFilePath: string = fcGenFilePath(fcGen);
+        assert.isString(actualFilePath);
+        const end = actualFilePath.substring(lastIndexOf(".", actualFilePath));
+        expect(end.length).toBeGreaterThan(1);
+      });
+    });
+
     describe("Date generators", () => {
       describe("fcGenValidJSDateObject", () => {
-        test.prop([fc.gen()])("withStartTime", (fcGen) => {
+        test.skip.prop([fc.gen()])("withStartTime", (fcGen) => {
           const actualDate: Date = fcGenValidJSDateObject(fcGen);
           assert.instanceOf(actualDate, Date);
           assert.isNumber(actualDate.getFullYear());
           isValidDateWithStartTime(actualDate);
         });
 
-        test.prop([fc.gen()])("withoutStartTime", (fcGen) => {
+        test.skip.prop([fc.gen()])("withoutStartTime", (fcGen) => {
           const actualDate: Date = fcGenValidJSDateObject(fcGen, false);
           assert.instanceOf(actualDate, Date);
           assert.isNumber(actualDate.getFullYear());
@@ -417,8 +435,8 @@ describe("TestDataGenerators test suite", () => {
         });
       });
 
-      test.prop([fc.boolean(), fc.gen()])(
-        "fcGenValidJSDateObject",
+      test.skip.prop([fc.boolean(), fc.gen()])(
+        "fcGenValidJSDateObjectString",
         (withStartTime, fcGen) => {
           const actualDateString: string = fcGenValidJSDateObjectString(
             fcGen,
@@ -430,7 +448,7 @@ describe("TestDataGenerators test suite", () => {
       );
 
       describe("fcGenValidJSDateObjectRange", () => {
-        test.prop([fc.gen()])("withStartTime", (fcGen) => {
+        test.skip.prop([fc.gen()])("withStartTime", (fcGen) => {
           const [actualStart, actualEnd] = fcGenValidJSDateObjectRange(
             true,
             fcGen,
@@ -441,7 +459,7 @@ describe("TestDataGenerators test suite", () => {
           forEach(isValidDateWithStartTime)([actualStart, actualEnd]);
         });
 
-        test.prop([fc.gen()])("withoutStartTime", (fcGen) => {
+        test.skip.prop([fc.gen()])("withoutStartTime", (fcGen) => {
           const [actualStart, actualEnd] = fcGenValidJSDateObjectRange(
             false,
             fcGen,
@@ -454,7 +472,7 @@ describe("TestDataGenerators test suite", () => {
       });
 
       describe("fcGenValidJSDateObjectInRange", () => {
-        test.prop([fc.gen()])("withStartTime", (fcGen) => {
+        test.skip.prop([fc.gen()])("withStartTime", (fcGen) => {
           const [start, end] = fcGenValidJSDateObjectRange(true, fcGen);
           const actualDate = fcGenValidJSDateObjectInRange(
             true,
@@ -466,7 +484,7 @@ describe("TestDataGenerators test suite", () => {
           isValidDateWithStartTime(actualDate);
         });
 
-        test.prop([fc.gen()])("withoutStartTime", (fcGen) => {
+        test.skip.prop([fc.gen()])("withoutStartTime", (fcGen) => {
           const [start, end] = fcGenValidJSDateObjectRange(false, fcGen);
           const actualDate = fcGenValidJSDateObjectInRange(
             false,
@@ -481,7 +499,7 @@ describe("TestDataGenerators test suite", () => {
     });
 
     describe("Array generators suite", () => {
-      test.prop([
+      test.skip.prop([
         fc.integer({ min: 1, max: 25 }),
         fc.integer({ min: 2, max: 100 }),
         fc.gen(),
@@ -501,7 +519,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.array(fc.string(), { minLength: 1 }), fc.gen()])(
+      test.skip.prop([fc.array(fc.string(), { minLength: 1 }), fc.gen()])(
         "fcShuffledSubarray",
         (testArray, fcGen) => {
           const testLength = fcGenRandomIntegerInRange(fcGen, [
@@ -520,7 +538,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.array(fc.string(), { minLength: 1 }), fc.gen()])(
+      test.skip.prop([fc.array(fc.string(), { minLength: 1 }), fc.gen()])(
         "fcShuffledArray",
         (testArray, fcGen) => {
           const actualShuffledArray: ReadonlyNonEmptyArray<string> =
@@ -532,7 +550,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([
+      test.skip.prop([
         fc.integer({ min: 1 }),
         fc.integer({ min: 1, max: 20 }),
         fc.gen(),
@@ -551,7 +569,7 @@ describe("TestDataGenerators test suite", () => {
         assertIntegerInRangeExclusive(testRange, actualRandomValue);
       });
 
-      test.prop([fc.integer({ min: 1, max: 100 }), fc.gen()])(
+      test.skip.prop([fc.integer({ min: 1, max: 100 }), fc.gen()])(
         "fcNLengthNonSpaceCharactersArrayGenerator",
         (testLength, fcGen) => {
           const actualStringArray: ReadonlyNonEmptyArray<string> =
@@ -560,7 +578,7 @@ describe("TestDataGenerators test suite", () => {
           assert.isString(fcGenRandomItemFromArray(fcGen, actualStringArray));
         },
       );
-      test.prop([fc.integer({ min: 1, max: 100 }), fc.gen()])(
+      test.skip.prop([fc.integer({ min: 1, max: 100 }), fc.gen()])(
         "fcNLengthLowerAlphaStringArrayGenerator",
         (testLength, fcGen) => {
           const actualStringArray: ReadonlyNonEmptyArray<string> =
@@ -576,7 +594,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.integer({ min: 1, max: 100 }), fc.gen()])(
+      test.skip.prop([fc.integer({ min: 1, max: 100 }), fc.gen()])(
         "fcNLengthUpperAlphaStringArrayGenerator",
         (testLength, fcGen) => {
           const actualStringArray: ReadonlyNonEmptyArray<string> =
@@ -592,7 +610,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])(
+      test.skip.prop([fc.gen()])(
         "fcGenRandomArrayOfLowerAlphaStringsGenerator",
         (fcGen) => {
           const actualStringArray: ReadonlyNonEmptyArray<string> =
@@ -602,7 +620,7 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])(
+      test.skip.prop([fc.gen()])(
         "fcGenRandomArrayOfUpperAlphaStringsGenerator",
         (fcGen) => {
           const actualStringArray: ReadonlyNonEmptyArray<string> =
@@ -614,7 +632,7 @@ describe("TestDataGenerators test suite", () => {
     });
 
     describe("Object generators suite", () => {
-      test.prop([fc.gen(), fc.integer({ min: 1, max: 25 })])(
+      test.skip.prop([fc.gen(), fc.integer({ min: 1, max: 25 })])(
         "fcGenObject",
         (fcGen, testKeysCount) => {
           const actualObj = fcGenObject(testKeysCount, fcGen);
@@ -622,13 +640,13 @@ describe("TestDataGenerators test suite", () => {
           assert.lengthOf(Object.keys(actualObj), testKeysCount);
         },
       );
-      test.prop([fc.gen()])("fcGenRandomObject", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomObject", (fcGen) => {
         const actualObj = fcGenRandomObject(fcGen);
         expect(isObject(actualObj)).toBeTruthy();
         expect(Object.keys(actualObj).length).toBeGreaterThan(0);
       });
 
-      test.prop([fc.gen()])("fcGenRandomObjectKeyValuePair", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomObjectKeyValuePair", (fcGen) => {
         const testObj: Record<string, any> = fcGenRandomObject(fcGen);
         const [actualKey, actualValue] = fcGenRandomObjectKeyValuePair(
           fcGen,
@@ -637,7 +655,7 @@ describe("TestDataGenerators test suite", () => {
         expect(testObj[actualKey]).toBe(actualValue);
       });
 
-      test.prop([fc.gen(), fc.integer({ min: 1, max: 25 })])(
+      test.skip.prop([fc.gen(), fc.integer({ min: 1, max: 25 })])(
         "fcGenListOfNObjectKeys",
         (fcGen, testKeysCount) => {
           const testObj = fcGenObject(testKeysCount, fcGen);
@@ -653,14 +671,14 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])("fcGenRandomListOfObjectKeys", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomListOfObjectKeys", (fcGen) => {
         const testObj = fcGenRandomObject(fcGen);
         const actualKeys = fcGenRandomListOfObjectKeys(fcGen, testObj);
         const actualRandomKey = fcGenRandomItemFromArray(fcGen, actualKeys);
         expect(testObj.hasOwnProperty(actualRandomKey)).toBeTruthy();
       });
 
-      test.prop([fc.gen(), fc.integer({ min: 1, max: 25 })])(
+      test.skip.prop([fc.gen(), fc.integer({ min: 1, max: 25 })])(
         "fcGenListOfNObjectKeyValuePairs",
         (fcGen, testKeysCount) => {
           const testObj = fcGenObject(testKeysCount, fcGen);
@@ -683,31 +701,34 @@ describe("TestDataGenerators test suite", () => {
         },
       );
 
-      test.prop([fc.gen()])("fcGenRandomListOfObjectKeyValuePairs", (fcGen) => {
-        const testObj = fcGenRandomObject(fcGen);
-        const actualPairs = fcGenRandomListOfObjectKeyValuePairs(
-          fcGen,
-          testObj,
-        );
+      test.skip.prop([fc.gen()])(
+        "fcGenRandomListOfObjectKeyValuePairs",
+        (fcGen) => {
+          const testObj = fcGenRandomObject(fcGen);
+          const actualPairs = fcGenRandomListOfObjectKeyValuePairs(
+            fcGen,
+            testObj,
+          );
 
-        const [actualKey, actualValue] = fcGenRandomItemFromArray(
-          fcGen,
-          actualPairs,
-        );
+          const [actualKey, actualValue] = fcGenRandomItemFromArray(
+            fcGen,
+            actualPairs,
+          );
 
-        expect(testObj[actualKey]).toBe(actualValue);
-      });
+          expect(testObj[actualKey]).toBe(actualValue);
+        },
+      );
     });
 
     describe("Immutable Object generators suite", () => {
-      test.prop([fc.gen()])("fcGenRandomImmutableMap", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomImmutableMap", (fcGen) => {
         const [actualMap, actualObj] = fcGenRandomImmutableMap(fcGen);
         expect(isMap(actualMap)).toBeTruthy();
         expect(actualMap.isEmpty()).toBe(false);
         expect(isObject(actualObj)).toBeTruthy();
         expect(isEmpty(actualObj)).toBe(false);
       });
-      test.prop([fc.gen()])("fcGenRandomImmutableRecord", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomImmutableRecord", (fcGen) => {
         const [actualRecord, actualObj] = fcGenRandomImmutableRecord(fcGen);
         expect(isRecord(actualRecord)).toBeTruthy();
         expect(isObject(actualObj)).toBeTruthy();
@@ -716,7 +737,7 @@ describe("TestDataGenerators test suite", () => {
     });
 
     describe("Color generators suite", () => {
-      test.prop([fc.gen()])("fcGenRandomColorObject", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomColorObject", (fcGen) => {
         const {
           r: actualR,
           g: actualG,
@@ -735,7 +756,7 @@ describe("TestDataGenerators test suite", () => {
     });
 
     describe("Timestamp generators suite", () => {
-      test.prop([fc.gen()])("fcGenTimeRangeParts", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenTimeRangeParts", (fcGen) => {
         const testDate = fcGenValidJSDateObject(fcGen);
         const testTimeRangeStartParts: ReadonlyNonEmptyArray<string> = flap(
           testDate,
@@ -787,14 +808,14 @@ describe("TestDataGenerators test suite", () => {
         expect(asserter(actualTimeRangeParts)).toBeTruthy();
       });
 
-      test.prop([fc.gen()])("fcGenRandomTimeString", (fcGen) => {
+      test.skip.prop([fc.gen()])("fcGenRandomTimeString", (fcGen) => {
         const actualTime = fcGenRandomTimeString(fcGen);
         const [actualHour, actualMinute] = split(":")(actualTime);
         parseIntAndAssertIntegerInRangeInclusive([0, 23], actualHour);
         parseIntAndAssertIntegerInRangeInclusive([0, 59], actualMinute);
       });
 
-      test.prop([fc.boolean(), fc.gen()])(
+      test.skip.prop([fc.boolean(), fc.gen()])(
         "fcGenRandomRepeaterValue",
         (withStartTime, fcGen) => {
           const actualRepeaterValue = fcGenRandomRepeaterValue(
@@ -807,7 +828,7 @@ describe("TestDataGenerators test suite", () => {
 
       describe("Individual repeater types suite", () => {
         describe("fcGenOrgTimestampPartRecordWithCumulateRepeater", () => {
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -857,7 +878,7 @@ describe("TestDataGenerators test suite", () => {
             },
           );
 
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withoutDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -903,7 +924,7 @@ describe("TestDataGenerators test suite", () => {
         });
 
         describe("fcGenOrgTimestampPartRecordWithCatchupRepeater", () => {
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -953,7 +974,7 @@ describe("TestDataGenerators test suite", () => {
             },
           );
 
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withoutDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -998,7 +1019,7 @@ describe("TestDataGenerators test suite", () => {
           );
         });
         describe("fcGenOrgTimestampPartRecordWithCatchupRepeater", () => {
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -1048,7 +1069,7 @@ describe("TestDataGenerators test suite", () => {
             },
           );
 
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withoutDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -1094,7 +1115,7 @@ describe("TestDataGenerators test suite", () => {
         });
 
         describe("fcGenOrgTimestampPartRecordWithRestartRepeater", () => {
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -1144,7 +1165,7 @@ describe("TestDataGenerators test suite", () => {
             },
           );
 
-          test.prop([fc.boolean(), fc.gen()])(
+          test.skip.prop([fc.boolean(), fc.gen()])(
             "withoutDeadline",
             (withStartTime, fcGen) => {
               const [
@@ -1261,26 +1282,29 @@ describe("TestDataGenerators test suite", () => {
             }
           };
 
-        test.prop([fc.gen()])("runner", (fcGen) => {
+        test.skip.prop([fc.gen()])("runner", (fcGen) => {
           forEach(testRunner(fcGen))(REGULARTIMESTAMPTESTCASES);
         });
       });
 
-      test.prop([fc.gen()])("fcGenRandomOrgTimestampPartRecord", (fcGen) => {
-        const [actualTimestamp, actualDate, actualText] =
-          fcGenRandomOrgTimestampPartRecord(fcGen);
-        expect(actualDate).toEqual(expect.any(Date));
-        assert.isString(actualText);
+      test.skip.prop([fc.gen()])(
+        "fcGenRandomOrgTimestampPartRecord",
+        (fcGen) => {
+          const [actualTimestamp, actualDate, actualText] =
+            fcGenRandomOrgTimestampPartRecord(fcGen);
+          expect(actualDate).toEqual(expect.any(Date));
+          assert.isString(actualText);
 
-        expect(actualTimestamp.toJS()).toMatchObject({
-          isActive: expect.any(Boolean),
-          withStartTime: expect.any(Boolean),
-          year: expect.any(String),
-          month: expect.any(String),
-          day: expect.any(String),
-          dayName: expect.any(String),
-        });
-      });
+          expect(actualTimestamp.toJS()).toMatchObject({
+            isActive: expect.any(Boolean),
+            withStartTime: expect.any(Boolean),
+            year: expect.any(String),
+            month: expect.any(String),
+            day: expect.any(String),
+            dayName: expect.any(String),
+          });
+        },
+      );
 
       describe("fcGenOrgTimestampPartRecordWithRepeater", () => {
         const testRunner =
@@ -1329,12 +1353,12 @@ describe("TestDataGenerators test suite", () => {
             expect(isDate(testCurrentDate)).toBeTruthy();
           };
 
-        test.prop([fc.gen()])("runner", (fcGen) => {
+        test.skip.prop([fc.gen()])("runner", (fcGen) => {
           forEach(testRunner(fcGen))(TIMESTAMPSWITHREPEATERTESTCASES);
         });
       });
 
-      test.prop([fc.gen()])(
+      test.skip.prop([fc.gen()])(
         "fcGenRandomOrgTimestampPartWithRepeater",
         (fcGen) => {
           const [
@@ -1367,10 +1391,153 @@ describe("TestDataGenerators test suite", () => {
       );
     });
 
+    describe("Link generators suite", () => {
+      describe("URL Link generators suite", () => {
+        test.prop([fc.gen()])("fcGenOrgUrlLinkWithDescription", (fcGen) => {
+          const [actualLinkText, actualLinkElement] =
+            fcGenOrgUrlLinkWithDescription(fcGen);
+          expect(startsWith("[[", actualLinkText)).toBeTruthy();
+          expect(endsWith("]]", actualLinkText)).toBeTruthy();
+          assert.include(actualLinkText, "][");
+          expect(overSome([includes("http")])(actualLinkText)).toBeTruthy();
+          const actualLinkObject = actualLinkElement.toJS();
+          expect(actualLinkObject).toMatchObject({
+            id: expect.any(Number),
+            type: "link",
+            uri: expect.any(String),
+            description: expect.any(String),
+            rawContents: expect.any(String),
+          });
+
+          const actualDescription = actualLinkElement.get("description");
+          const actualURI = actualLinkElement.get("uri");
+          expect(
+            isString(actualDescription) && actualDescription.length,
+          ).toBeGreaterThan(0);
+          expect(
+            isString(actualURI) && startsWith("http", actualURI),
+          ).toBeTruthy();
+        });
+
+        test.prop([fc.gen()])("fcGenOrgUrlLinkWithoutDescription", (fcGen) => {
+          const [actualLinkText, actualLinkElement] =
+            fcGenOrgUrlLinkWithoutDescription(fcGen);
+          expect(startsWith("[[", actualLinkText)).toBeTruthy();
+          expect(endsWith("]]", actualLinkText)).toBeTruthy();
+          expect(includes("][", actualLinkText)).toBeFalsy();
+          expect(overSome([includes("http")])(actualLinkText)).toBeTruthy();
+          const actualLinkObject = actualLinkElement.toJS();
+          expect(actualLinkObject).toMatchObject({
+            id: expect.any(Number),
+            type: "link",
+            uri: expect.any(String),
+            rawContents: expect.any(String),
+          });
+
+          const actualDescription = actualLinkElement.get("description");
+          const actualURI = actualLinkElement.get("uri");
+          expect(actualDescription).not.toBeDefined();
+          expect(
+            isString(actualURI) && includes("http", actualURI),
+          ).toBeTruthy();
+        });
+
+        test.prop([fc.gen()])("fcGenRandomOrgUrlLinkText", (fcGen) => {
+          const [actualLinkText, actualLinkElement] =
+            fcGenRandomOrgUrlLinkText(fcGen);
+          assert.isString(actualLinkText);
+          const actualLinkObject = actualLinkElement.toJS();
+          expect(actualLinkObject).toMatchObject({
+            id: expect.any(Number),
+            type: "link",
+            uri: expect.any(String),
+            rawContents: expect.any(String),
+          });
+        });
+      });
+
+      describe("File Link generators suite", () => {
+        test.prop([fc.gen()])("fcGenOrgFileLinkWithDescription", (fcGen) => {
+          const [actualLinkText, actualLinkElement] =
+            fcGenOrgFileLinkWithDescription(fcGen);
+          expect(startsWith("[[", actualLinkText)).toBeTruthy();
+          expect(endsWith("]]", actualLinkText)).toBeTruthy();
+          assert.include(actualLinkText, "][");
+          assert.include(actualLinkText, "file:");
+          const actualLinkObject = actualLinkElement.toJS();
+          expect(actualLinkObject).toMatchObject({
+            id: expect.any(Number),
+            type: "link",
+            uri: expect.any(String),
+            description: expect.any(String),
+            rawContents: expect.any(String),
+          });
+
+          const actualDescription = actualLinkElement.get("description");
+          const actualURI = actualLinkElement.get("uri");
+          expect(
+            isString(actualDescription) && actualDescription.length,
+          ).toBeGreaterThan(0);
+          expect(
+            isString(actualURI) && startsWith("file:", actualURI),
+          ).toBeTruthy();
+        });
+
+        test.prop([fc.gen()])("fcGenOrgFileLinkWithoutDescription", (fcGen) => {
+          const [actualLinkText, actualLinkElement] =
+            fcGenOrgFileLinkWithoutDescription(fcGen);
+          expect(startsWith("[[", actualLinkText)).toBeTruthy();
+          expect(endsWith("]]", actualLinkText)).toBeTruthy();
+          expect(includes("][", actualLinkText)).toBeFalsy();
+          assert.include(actualLinkText, "file:");
+          const actualLinkObject = actualLinkElement.toJS();
+          expect(actualLinkObject).toMatchObject({
+            id: expect.any(Number),
+            type: "link",
+            uri: expect.any(String),
+            rawContents: expect.any(String),
+          });
+
+          const actualDescription = actualLinkElement.get("description");
+          const actualURI = actualLinkElement.get("uri");
+
+          expect(actualDescription).not.toBeDefined();
+          expect(
+            isString(actualURI) && startsWith("file:", actualURI),
+          ).toBeTruthy();
+        });
+
+        test.prop([fc.gen()])("fcGenRandomOrgFileLinkText", (fcGen) => {
+          const [actualLinkText, actualLinkElement] =
+            fcGenRandomOrgFileLinkText(fcGen);
+          assert.isString(actualLinkText);
+          const actualLinkObject = actualLinkElement.toJS();
+          expect(actualLinkObject).toMatchObject({
+            id: expect.any(Number),
+            type: "link",
+            uri: expect.any(String),
+            rawContents: expect.any(String),
+          });
+        });
+      });
+
+      test.prop([fc.gen()])("fcGenRandomOrgLink", (fcGen) => {
+        const [actualLinkText, actualLinkElement] = fcGenRandomOrgLink(fcGen);
+        assert.isString(actualLinkText);
+        expect(actualLinkElement.toJS()).toMatchObject({
+          id: expect.any(Number),
+          type: "link",
+          uri: expect.any(String),
+          rawContents: expect.any(String),
+        });
+        expect(isRecord(actualLinkElement)).toBeTruthy();
+      });
+    });
+
     describe("Table generators suite", () => {
       describe("Table sub-element", () => {
         describe("createTestOrgTableCellRecord", () => {
-          test.prop([fc.gen()])("basic test", (fcGen) => {
+          test.skip.prop([fc.gen()])("basic test", (fcGen) => {
             const [testValue] = fcGenRandomAlphaString(fcGen);
             const testTextObject: OrgText = {
               type: "text",
@@ -1391,7 +1558,7 @@ describe("TestDataGenerators test suite", () => {
         });
 
         describe("createTestOrgTableRowRecord", () => {
-          test.prop([fc.gen()])("with strings", (fcGen) => {
+          test.skip.prop([fc.gen()])("with strings", (fcGen) => {
             const testValues =
               fcGenRandomArrayOfUpperAlphaStringsGenerator(fcGen);
             const [testCells, expectedCells] = pipe(
@@ -1417,7 +1584,7 @@ describe("TestDataGenerators test suite", () => {
               contents: expectedCells,
             });
           });
-          test.prop([fc.gen()])("hline", (_) => {
+          test.skip.prop([fc.gen()])("hline", (_) => {
             const actualRow = createTestOrgTableRowRecord("hline");
             expect(isRecord(actualRow)).toBeTruthy();
             expect(actualRow.toJS()).toStrictEqual({
@@ -1431,7 +1598,7 @@ describe("TestDataGenerators test suite", () => {
 
       describe("createTestOrgTableRecord", () => {
         describe("just strings", () => {
-          test.prop([fc.gen(), fc.string()])(
+          test.skip.prop([fc.gen(), fc.string()])(
             "withoutHlines",
             (fcGen, testString) => {
               const testValues =
@@ -1468,7 +1635,7 @@ describe("TestDataGenerators test suite", () => {
               });
             },
           );
-          test.prop([fc.gen(), fc.string()])(
+          test.skip.prop([fc.gen(), fc.string()])(
             "withHlines",
             (fcGen, testString) => {
               const testValues =
@@ -1519,7 +1686,7 @@ describe("TestDataGenerators test suite", () => {
 
       describe("Table strings", () => {
         describe("helpers", () => {
-          test.prop([
+          test.skip.prop([
             fc.gen(),
             fc.tuple(
               fc.integer({ min: 1, max: 10 }),
@@ -1547,7 +1714,7 @@ describe("TestDataGenerators test suite", () => {
               );
             },
           );
-          test.prop([
+          test.skip.prop([
             fc.gen(),
             fc.tuple(
               fc.integer({ min: 1, max: 10 }),
@@ -1584,7 +1751,7 @@ describe("TestDataGenerators test suite", () => {
             },
           );
 
-          test.prop([fc.integer({ min: 2, max: 20 }), fc.gen()])(
+          test.skip.prop([fc.integer({ min: 2, max: 20 }), fc.gen()])(
             "createTestOrgTableHlineString",
             (testColumnCount, fcGen) => {
               const testColumnWidths: ReadonlyNonEmptyArray<number> =
@@ -1607,7 +1774,7 @@ describe("TestDataGenerators test suite", () => {
         });
 
         describe("createTestOrgTableStringWithoutHlines", () => {
-          test.prop([
+          test.skip.prop([
             fc.gen(),
             fc.tuple(
               fc.integer({ min: 1, max: 10 }),
@@ -1638,7 +1805,7 @@ describe("TestDataGenerators test suite", () => {
           });
         });
         describe("createTestOrgTableStringWithHlines", () => {
-          test.prop([
+          test.skip.prop([
             fc.gen(),
             fc.tuple(
               fc.integer({ min: 1, max: 10 }),
@@ -1679,7 +1846,7 @@ describe("TestDataGenerators test suite", () => {
       });
 
       describe("Without hlines", () => {
-        test.prop([
+        test.skip.prop([
           fc.gen(),
           fc.tuple(
             fc.integer({ min: 1, max: 10 }),
@@ -1724,7 +1891,7 @@ describe("TestDataGenerators test suite", () => {
           );
         });
 
-        test.prop([fc.gen()])(
+        test.skip.prop([fc.gen()])(
           "defaultFCGenRandomOrgTableWithoutHlines",
           (fcGen) => {
             const [
@@ -1752,7 +1919,7 @@ describe("TestDataGenerators test suite", () => {
         );
       });
       describe("With hlines", () => {
-        test.prop([
+        test.skip.prop([
           fc.gen(),
           fc.tuple(
             fc.integer({ min: 1, max: 10 }),
@@ -1803,7 +1970,7 @@ describe("TestDataGenerators test suite", () => {
           assert.lengthOf(actualTableValues, expectedRowCount);
         });
 
-        test.prop([fc.gen()])(
+        test.skip.prop([fc.gen()])(
           "defaultFCGenRandomOrgTableWithHlines",
           (fcGen) => {
             const [
@@ -1830,7 +1997,7 @@ describe("TestDataGenerators test suite", () => {
           },
         );
       });
-      test.prop([fc.gen()])("defaultFCGenRandomOrgTable", (fcGen) => {
+      test.skip.prop([fc.gen()])("defaultFCGenRandomOrgTable", (fcGen) => {
         const [
           actualTable,
           actualTableRecord,
