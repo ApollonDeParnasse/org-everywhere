@@ -1,32 +1,51 @@
-import React, { PureComponent, Fragment } from "react";
-
-import "./stylesheet.css";
-
-import TimestampEditor from "./TimestampEditor";
-
-import { bindAll } from "lodash";
 import { format } from "date-fns/fp";
 import { Map } from "immutable";
+import React, { Fragment } from "react";
+import "./stylesheet.css";
+import TimestampEditor from "./TimestampEditor";
+import type {
+  PopupType,
+  OrgTimestampRecord,
+  OrgTimestampPartRecord,
+} from "../../../../Types";
 
-export default class TimestampEditorModal extends PureComponent {
-  constructor(props) {
-    super(props);
+const TIMESTAMPTITLES: Record<PopupType, string> = {
+  "timestamp-editor": "Edit timestamp",
+  "scheduled-editor": "Edit scheduled timestamp",
+  "deadline-editor": "Edit deadline",
+};
 
-    bindAll(this, ["handleAddEndTimestamp", "handleRemoveEndTimestamp"]);
-  }
+interface TimestampEditorModalProps {
+  onChange: (timestamp: OrgTimestampRecord) => OrgTimestampRecord;
+  timestamp: OrgTimestampRecord;
+  headerId: number;
+  timestampId: number;
+  popupType: PopupType;
+  onClose: () => void;
+  singleTimestampOnly: boolean;
+  planningItemIndex: number;
+}
+const TimestampEditorModal = ({
+  onChange,
+  timestamp,
+  headerId,
+  timestampId,
+  popupType,
+  onClose,
+  singleTimestampOnly,
+  planningItemIndex,
+}: TimestampEditorModalProps) => {
+  const handleChange = (key: keyof OrgTimestampRecord) => {
+    return (newTimestamp: OrgTimestampPartRecord) =>
+      onChange(timestamp.set(key, newTimestamp));
+  };
 
-  handleChange(key) {
-    return (newTimestamp) =>
-      this.props.onChange(this.props.timestamp.set(key, newTimestamp));
-  }
-
-  handleAddEndTimestamp() {
-    const { timestamp } = this.props;
+  const handleAddEndTimestamp = () => {
     const [year, month, day, dayName] = format(
       "yyyy MM dd eee",
       new Date(),
     ).split(" ");
-    this.props.onChange(
+    onChange(
       timestamp.set(
         "secondTimestamp",
         Map({
@@ -38,82 +57,61 @@ export default class TimestampEditorModal extends PureComponent {
         }),
       ),
     );
-  }
+  };
+  const handleRemoveEndTimestamp = () => {
+    onChange(timestamp.set("secondTimestamp", null));
+  };
+  return (
+    <>
+      <h2 className="timestamp-editor__title">{TIMESTAMPTITLES[popupType]}</h2>
 
-  handleRemoveEndTimestamp() {
-    this.props.onChange(this.props.timestamp.set("secondTimestamp", null));
-  }
+      <TimestampEditor
+        headerId={headerId}
+        timestamp={timestamp && timestamp.get("firstTimestamp")}
+        timestampId={timestampId}
+        planningItemIndex={planningItemIndex}
+        onClose={onClose}
+        onChange={handleChange("firstTimestamp")}
+      />
 
-  render() {
-    const {
-      headerId,
-      timestamp,
-      timestampId,
-      popupType,
-      onClose,
-      singleTimestampOnly,
-      planningItemIndex,
-    } = this.props;
+      {!singleTimestampOnly &&
+        (!!timestamp.get("secondTimestamp") ? (
+          <Fragment>
+            <div className="timestamp-editor__separator">
+              <div className="timestamp-editor__separator__margin-line" />
+              to
+              <div className="timestamp-editor__separator__margin-line" />
+            </div>
 
-    const timestampTitles = {
-      "timestamp-editor": "Edit timestamp",
-      "scheduled-editor": "Edit scheduled timestamp",
-      "deadline-editor": "Edit deadline",
-    };
+            <TimestampEditor
+              headerId={headerId}
+              timestamp={timestamp.get("secondTimestamp")}
+              timestampId={timestampId}
+              onChange={handleChange("secondTimestamp")}
+            />
 
-    return (
-      <>
-        <h2 className="timestamp-editor__title">
-          {timestampTitles[popupType]}
-        </h2>
-
-        <TimestampEditor
-          headerId={headerId}
-          timestamp={timestamp && timestamp.get("firstTimestamp")}
-          timestampId={timestampId}
-          planningItemIndex={planningItemIndex}
-          onClose={onClose}
-          onChange={this.handleChange("firstTimestamp")}
-        />
-
-        {!singleTimestampOnly &&
-          (!!timestamp.get("secondTimestamp") ? (
-            <Fragment>
-              <div className="timestamp-editor__separator">
-                <div className="timestamp-editor__separator__margin-line" />
-                to
-                <div className="timestamp-editor__separator__margin-line" />
-              </div>
-
-              <TimestampEditor
-                headerId={headerId}
-                timestamp={timestamp.get("secondTimestamp")}
-                timestampId={timestampId}
-                onChange={this.handleChange("secondTimestamp")}
-              />
-
-              <div className="timestamp-editor__button-container">
-                <button
-                  className="btn timestamp-editor__add-new-button"
-                  onClick={this.handleRemoveEndTimestamp}
-                >
-                  Remove end timestamp
-                </button>
-              </div>
-            </Fragment>
-          ) : (
             <div className="timestamp-editor__button-container">
               <button
                 className="btn timestamp-editor__add-new-button"
-                onClick={this.handleAddEndTimestamp}
+                onClick={handleRemoveEndTimestamp}
               >
-                Add end timestamp
+                Remove end timestamp
               </button>
             </div>
-          ))}
+          </Fragment>
+        ) : (
+          <div className="timestamp-editor__button-container">
+            <button
+              className="btn timestamp-editor__add-new-button"
+              onClick={handleAddEndTimestamp}
+            >
+              Add end timestamp
+            </button>
+          </div>
+        ))}
 
-        <br />
-      </>
-    );
-  }
-}
+      <br />
+    </>
+  );
+};
+export default TimestampEditorModal;

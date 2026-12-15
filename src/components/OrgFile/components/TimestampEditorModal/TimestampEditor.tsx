@@ -71,7 +71,7 @@ interface TimestampEditorProps {
   timestamp: OrgTimestampPartRecord;
   timestampId: number;
   planningItemIndex: number;
-  onClose: Function;
+  onClose: () => void;
   onChange: Function;
 }
 
