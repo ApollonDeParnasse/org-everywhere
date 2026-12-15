@@ -2771,8 +2771,9 @@ const reduceInFile =
   ): MapOf<OrgState> => {
     return state.updateIn(
       ["files", path],
-      (file: MapOf<OrgFile>): MapOf<OrgFile> =>
-        func(file ? file : Map(), action, ...args),
+      (file: MapOf<OrgFile>): MapOf<OrgFile> => {
+        return func(file ? file : Map(), action, ...args);
+      },
     );
   };
 

@@ -80,7 +80,7 @@ const getInitialCaptureState = (): InitialCaptureState | null => {
   if (Object.keys(queryStringContents).length === 0) {
     return null;
   }
-  console.log("query: ", queryStringContents);
+
   const { captureFile, captureTemplateName, captureContent } =
     queryStringContents;
   const capturePath = captureFile.startsWith("/")

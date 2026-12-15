@@ -101,7 +101,6 @@ class OrgFile extends PureComponent {
 
   componentDidMount() {
     const { staticFile, path } = this.props;
-
     if (!!staticFile) {
       this.props.org.setPath(STATIC_FILE_PREFIX + staticFile);
       setTimeout(() => (document.querySelector(".App").scrollTop = 0), 0);
@@ -128,7 +127,6 @@ class OrgFile extends PureComponent {
 
   componentWillUnmount() {
     const { staticFile } = this.props;
-
     if (!!staticFile) {
       this.props.base.unloadStaticFile();
     } else {
@@ -785,7 +783,6 @@ class OrgFile extends PureComponent {
     };
 
     const setPopupCloseActionValuesAccessor = (v) => {
-      console.log(v);
       this.setState({ popupCloseActionValuesAccessor: v });
     };
 

@@ -25,6 +25,7 @@ const TableEditorModal = ({ onClose }: { onClose: () => void }) => {
 
   const dispatch = useDispatch();
   const filePath = useSelector(getFilePath);
+
   const file = useSelector(getFile(filePath), is);
   const headerIndex = file.get("selectedHeaderIndex");
   const descriptionItemIndex = file.get("selectedDescriptionItemIndex");

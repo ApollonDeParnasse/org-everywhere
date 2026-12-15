@@ -7,7 +7,7 @@ import {
   split,
   isString,
   negate,
-  startsWith
+  startsWith,
 } from "lodash/fp";
 import { pipe } from "fp-ts/function";
 import { traverseArray, execute } from "fp-ts/State";
@@ -24,7 +24,7 @@ import {
   type NonEmptyArray,
   head as headForNonEmpty,
   last,
-  flap
+  flap,
 } from "fp-ts/NonEmptyArray";
 import { match } from "fp-ts/Option";
 import { type ReadonlyNonEmptyArray } from "fp-ts/ReadonlyNonEmptyArray";
@@ -39,7 +39,7 @@ import {
   CallExpression,
   PropertyAccessExpression,
   Node,
-  Statement
+  Statement,
 } from "ts-morph";
 import {
   copyStatement,
@@ -184,8 +184,6 @@ const makeStringQueriesToExactQueries = (str: string): string => {
   );
 };
 
-
-
 const addQueryToAssertions = (str: string): string => {
   if (
     !(
@@ -306,21 +304,24 @@ const runReactTestUpdaters = async (filePath: string): Promise<void> => {
   const fileReplacementTuples: Array<[string, string]> = [];
 
   const commentDescribeBlock = (blockNodes: NonEmptyArray<Statement>): void => {
-    const [startNode, endNode]: NonEmptyArray<Statement> = flap(blockNodes)([headForNonEmpty, last])
-    const sourceFileText: string = sourceFile.getFullText()
-    const startPos: number = startNode.getPos()
-    const endPos: number = endNode.getEnd()
-    const describeText: string = sourceFileText.substring(startPos, endPos)
+    const [startNode, endNode]: NonEmptyArray<Statement> = flap(blockNodes)([
+      headForNonEmpty,
+      last,
+    ]);
+    const sourceFileText: string = sourceFile.getFullText();
+    const startPos: number = startNode.getPos();
+    const endPos: number = endNode.getEnd();
+    const describeText: string = sourceFileText.substring(startPos, endPos);
 
     const commentedBlock: string = pipe(
       describeText,
       split("\n"),
       map((x: string): string => `// ${x}`),
-      join("\n")
-    )
+      join("\n"),
+    );
 
     fileReplacementTuples.push([describeText, commentedBlock]);
-  }
+  };
 
   const recurse = (node: Node): void => {
     node.forEachChild((child: Node) => {
@@ -363,15 +364,13 @@ const runReactTestUpdaters = async (filePath: string): Promise<void> => {
       if (child.getText().startsWith("describe(") && describeBlock) {
         pipe(
           describeBlock.getStatements(),
-          takeLeftWhile(
-            (blockDesc: Statement) => {
-	      return !blockDesc.getText().startsWith("test(") && !blockDesc.getText().startsWith("describe(")
-	    },
-          ),
-          matchArray(
-            (): void => {},
-	    commentDescribeBlock
-          ),
+          takeLeftWhile((blockDesc: Statement) => {
+            return (
+              !blockDesc.getText().startsWith("test(") &&
+              !blockDesc.getText().startsWith("describe(")
+            );
+          }),
+          matchArray((): void => {}, commentDescribeBlock),
         );
 
         return recurse(describeBlock);
@@ -381,9 +380,12 @@ const runReactTestUpdaters = async (filePath: string): Promise<void> => {
 
   recurse(sourceFile);
 
-  const newSourceFile: SourceFile = reduceReplaceAllInSourceFile(fileReplacementTuples, sourceFile)
-  const formattedSourceFile = await formatSourceFileText(newSourceFile)
-  await formattedSourceFile.save()
+  const newSourceFile: SourceFile = reduceReplaceAllInSourceFile(
+    fileReplacementTuples,
+    sourceFile,
+  );
+  const formattedSourceFile = await formatSourceFileText(newSourceFile);
+  await formattedSourceFile.save();
 };
 
 //await runReactTestUpdaters("src/components/OrgFile/OrgFile.integration.test.tsx")
@@ -444,51 +446,50 @@ const createTodosForTestsInFile = (
 //   3,
 // );
 
-
 const replaceClassListContains = (nodeText: string): string => {
   if (!nodeText.includes("element().classList")) {
-    return nodeText
+    return nodeText;
   }
 
   const copiedNode = copyStatement(nodeText);
   // get value of contains
   // get everything before classListContains
-  const originalGetter: CallExpression = copiedNode.getFirstDescendantOrThrow((desc: Node): desc is CallExpression => Node.isCallExpression(desc) && desc.getText().startsWith("screen"))
-  const className: string = originalGetter.getArguments()[0].asKindOrThrow(SyntaxKind.StringLiteral).getLiteralValue()
+  const originalGetter: CallExpression = copiedNode.getFirstDescendantOrThrow(
+    (desc: Node): desc is CallExpression =>
+      Node.isCallExpression(desc) && desc.getText().startsWith("screen"),
+  );
+  const className: string = originalGetter
+    .getArguments()[0]
+    .asKindOrThrow(SyntaxKind.StringLiteral)
+    .getLiteralValue();
   const blockReplacementTuples: Array<[string, string]> = [
     [`.element().classList.contains("${className}"),`, ""], // just in case there is a comma
     [`.element().classList.contains("${className}")`, ""],
     ["toBe(false)", `not.toHaveClass("${className}")`],
-    ["toBe(true)", `toHaveClass("${className}")`]
-  ]
+    ["toBe(true)", `toHaveClass("${className}")`],
+  ];
 
-  return reduceReplace(
-    blockReplacementTuples,
-    nodeText,
-  );
-
-}
+  return reduceReplace(blockReplacementTuples, nodeText);
+};
 
 const correctAwaitExpect = (nodeText: string): string => {
   if (!nodeText.includes("await expect")) {
-    return nodeText
+    return nodeText;
   }
-
 
   const blockReplacementTuples: Array<[string, string]> = [
     [".query()", ""],
     [".toBeFalsy()", ".not.toBeInTheDocument()"],
-    [".toBeTruthy()", ".toBeInTheDocument()"]
-  ]
+    [".toBeTruthy()", ".toBeInTheDocument()"],
+  ];
 
-  return reduceReplace(
-    blockReplacementTuples,
-    nodeText,
-  );
-}
+  return reduceReplace(blockReplacementTuples, nodeText);
+};
 
-
-const runTestStatementsTransformer = async (transformer: (nodeText: string) => string, filePath: string): Promise<void> => {
+const runTestStatementsTransformer = async (
+  transformer: (nodeText: string) => string,
+  filePath: string,
+): Promise<void> => {
   const project = new Project({});
   const sourceFile: SourceFile = project.addSourceFileAtPath(filePath);
   const fileReplacementTuples: Array<[string, string]> = [];
@@ -499,11 +500,14 @@ const runTestStatementsTransformer = async (transformer: (nodeText: string) => s
         return;
       }
 
-      if (overSome([
-	startsWith("test("),
-	startsWith("testWithMainTestFile("),
-	startsWith("testWithLargeTableFile("),
-      	startsWith("test.skip(")])(child.getText())) {
+      if (
+        overSome([
+          startsWith("test("),
+          startsWith("testWithMainTestFile("),
+          startsWith("testWithLargeTableFile("),
+          startsWith("test.skip("),
+        ])(child.getText())
+      ) {
         const block = child.getFirstDescendantByKindOrThrow(SyntaxKind.Block);
         const blockReplacementTuples: Array<[string, string]> = [];
         block.forEachChild((stmtNode: Node): void => {
@@ -520,7 +524,7 @@ const runTestStatementsTransformer = async (transformer: (nodeText: string) => s
           blockReplacementTuples.push([originalText, replacement]);
         });
 
-	const oldBlockText = block.getText();
+        const oldBlockText = block.getText();
         const newBlockText: string = reduceReplace(
           blockReplacementTuples,
           oldBlockText,
@@ -539,9 +543,15 @@ const runTestStatementsTransformer = async (transformer: (nodeText: string) => s
 
   recurse(sourceFile);
 
-  const newSourceFile: SourceFile = reduceReplaceAllInSourceFile(fileReplacementTuples, sourceFile)
-  const formattedSourceFile = await formatSourceFileText(newSourceFile)
-  await formattedSourceFile.save()
-}
+  const newSourceFile: SourceFile = reduceReplaceAllInSourceFile(
+    fileReplacementTuples,
+    sourceFile,
+  );
+  const formattedSourceFile = await formatSourceFileText(newSourceFile);
+  await formattedSourceFile.save();
+};
 
-await runTestStatementsTransformer(correctAwaitExpect, "src/components/OrgFile/OrgFile.browser.test.tsx")
+await runTestStatementsTransformer(
+  correctAwaitExpect,
+  "src/components/OrgFile/OrgFile.browser.test.tsx",
+);
