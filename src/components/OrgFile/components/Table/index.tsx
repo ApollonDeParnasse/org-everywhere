@@ -48,7 +48,7 @@ const Table = ({
       : columnWidthScaledToContainer;
 
   return (
-    <table className="table-part">
+    <table className="table-part" data-testid={"org-table"}>
       <tbody>
         {table
           .get("contents")

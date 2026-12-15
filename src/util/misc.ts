@@ -11,5 +11,8 @@ export const formatTextWrap = (text, w) => {
    safeguards, i.e. not loading some CSS where not appropriate. */
 
 export const isLandingPage = () => {
-  return !window.testRunner && !localStorage.authenticatedSyncService;
+  return (
+    !!import.meta.env.VITEST_BROWSER_MODE &&
+    !localStorage.authenticatedSyncService
+  );
 };

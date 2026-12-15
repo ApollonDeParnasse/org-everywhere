@@ -40,7 +40,9 @@ const CellEditContainer = ({
     }
   }, [selectedCellId, isCellSelected, cellId, currentCellValue]);
 
-  useUnmount(() => handleTableCellValueUpdate(cellId, currentCellValue));
+  // useUnmount(() => {
+  //     handleTableCellValueUpdate(cellId, currentCellValue)
+  // });
 
   const handleTableCellValueUpdate = (cellId: number, newValue: string) => {
     dispatch(updateTableCellValue(cellId, newValue));

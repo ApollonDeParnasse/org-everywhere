@@ -28,12 +28,13 @@ const TableActionButtons = ({ filePath }: { filePath: string }) => {
     if (!selectedTableCellId) {
       return;
     }
+
     if (!editMode) {
       dispatch(enterEditMode("table"));
       return;
     }
 
-    dispatch(dispatch(exitEditMode));
+    dispatch(exitEditMode);
     return;
   };
 

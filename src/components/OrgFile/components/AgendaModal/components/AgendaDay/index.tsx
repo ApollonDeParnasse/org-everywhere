@@ -60,7 +60,7 @@ export default class AgendaDay extends PureComponent {
       <div className="agenda-day__container">
         <div className="agenda-day__title">
           {isToday(date) && <div className="agenda-day__today-indicator" />}
-          <div className="agenda-day__title__day-name">
+          <div className="agenda-day__title__day-name" data-testid="agenda-day">
             {format(date, "eeee")}
           </div>
           <div className="agenda-day__title__date">
