@@ -279,28 +279,19 @@ export const makeOrgTextRecord: ImmutableRecord.Factory<OrgText> =
   ImmutableRecord(defaultOrgText);
 export type OrgTextRecord = ImmutableRecord<OrgText>;
 
-export type OrgLinkContents = {
-  uri: string;
-  title?: string;
-};
-const defaultOrgLinkContents: OrgLinkContents = {
-  uri: "",
-  title: undefined,
-};
-
-export const makeOrgLinkContentsRecord: ImmutableRecord.Factory<OrgLinkContents> =
-  ImmutableRecord(defaultOrgLinkContents);
-export type OrgLinkContentsRecord = ImmutableRecord<OrgLinkContents>;
-
 export type OrgLink = {
   id: number;
   type: "link";
-  contents: OrgLinkContentsRecord;
+  uri: string;
+  description?: string;
+  rawContents: string;
 };
 const defaultOrgLink: OrgLink = {
   id: generateId(),
   type: "link",
-  contents: makeOrgLinkContentsRecord(),
+  uri: "",
+  description: undefined,
+  rawContents: "",
 };
 
 export const makeOrgLinkRecord: ImmutableRecord.Factory<OrgLink> =

@@ -446,15 +446,21 @@ const computeParseResults = (
 ): OrgElement => {
   switch (match.type) {
     case "link":
-      const linkPart: OrgLink = {
+      if (match.title) {
+        return {
+          id: generateId(),
+          type: "link",
+          uri: match.uri,
+          description: match.title,
+          rawContents: match.rawText,
+        };
+      }
+      return {
         id: generateId(),
         type: "link",
-        contents: {
-          uri: match.uri,
-        },
+        uri: match.uri,
+        rawContents: match.rawText,
       };
-
-      return match.title ? set("title", match.title, linkPart) : linkPart;
     case "percentage-cookie":
       return {
         id: generateId(),
