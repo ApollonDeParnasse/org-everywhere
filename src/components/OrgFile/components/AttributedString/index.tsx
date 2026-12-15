@@ -1,89 +1,85 @@
 import React from "react";
-import { connect } from "react-redux";
-import { bindActionCreators } from "redux";
-import type { Dispatch } from "redux";
+import { useDispatch } from "react-redux";
 import { Link, useLocation } from "react-router-dom";
-
+import classNames from "classnames";
 import "./stylesheet.css";
-
 import TablePart from "./components/TablePart";
 import ListPart from "./components/ListPart";
 import TimestampPart from "./components/TimestampPart";
 import ExternalLink from "../../../UI/ExternalLink";
-
 import { orgFileExtensions } from "../../../../lib/org_utils";
-import * as orgActions from "../../../../actions/org";
+import { setPath } from "../../../../actions/org";
+import type { OrgLinkRecord } from "../../../../Types";
 
-import classNames from "classnames";
-
-const AttributedString = ({ org, parts, subPartDataAndHandlers }) => {
-  let className;
-
+const normalisePath = (target) => {
   let location = useLocation();
+  let dir = location.pathname.match(/(.*)\//)[1];
 
-  const renderLink = (part) => {
-    const id = part.get("id");
-    const uri = part.getIn(["contents", "uri"]);
-    const title = part.getIn(["contents", "title"]) || uri;
-    let target = uri;
-    if (uri.startsWith("file:")) {
-      target = uri.substr(5);
-      const isRelativeFileLink =
-        !target.startsWith("/") && !target.startsWith("~");
-      if (isRelativeFileLink) {
-        // N.B. Later on we may improve this conditional by performing
-        // an existence check on the backend if it allows that
-        // operation.
+  let normalised = target;
+  while (normalised.startsWith("../")) {
+    if (!dir.match(/^\/file\/.+/)) {
+      // We're already at the top; can't break out of the area accessible
+      // via HTTP, so just the original non-normalised path
+      return target;
+    }
+    normalised = normalised.substr(3);
+    dir = dir.match(/(.*)\//)[1];
+  }
+  return dir + "/" + normalised;
+};
 
-        target = normalisePath(target);
-        if (!target.includes("/../")) {
-          // Normalisation succeeded, so we can safely return a <Link>
-          if (!uri.match(orgFileExtensions)) {
-            // Optimistically assume that the link is pointing to a
-            // directory.
-            target = target.replace(/^\/file\//, "/files/");
-            return (
-              <Link key={id} to={target}>
-                {title}
-              </Link>
-            );
-          }
+const renderLink = (part: OrgLinkRecord) => {
+  const dispatch = useDispatch();
+  const id = part.get("id");
+  const uri = part.get("uri");
+  const description = part.get("description") || uri;
+  let target = uri;
+  if (uri.startsWith("file:")) {
+    target = uri.substr(5);
+    const isRelativeFileLink =
+      !target.startsWith("/") && !target.startsWith("~");
+    if (isRelativeFileLink) {
+      // N.B. Later on we may improve this conditional by performing
+      // an existence check on the backend if it allows that
+      // operation.
+
+      target = normalisePath(target);
+      if (!target.includes("/../")) {
+        // Normalisation succeeded, so we can safely return a <Link>
+        if (!uri.match(orgFileExtensions)) {
+          // Optimistically assume that the link is pointing to a
+          // directory.
+          target = target.replace(/^\/file\//, "/files/");
+          return (
+            <Link key={id} to={target}>
+              {description}
+            </Link>
+          );
         }
       }
-      target = target.replace(/^\/file\//, "/");
-      return (
-        <span
-          key={id}
-          style={{ textDecoration: "underline" }}
-          data-target={target}
-          onClick={() => org.setPath(target)}
-        >
-          {title}
-        </span>
-      );
     }
-
+    target = target.replace(/^\/file\//, "/");
     return (
-      <ExternalLink key={id} href={target}>
-        {title}
-      </ExternalLink>
+      <span
+        key={id}
+        style={{ textDecoration: "underline" }}
+        data-target={target}
+        onClick={() => dispatch(setPath(target))}
+      >
+        {description}
+      </span>
     );
-  };
+  }
 
-  const normalisePath = (target) => {
-    let dir = location.pathname.match(/(.*)\//)[1];
-    let normalised = target;
-    while (normalised.startsWith("../")) {
-      if (!dir.match(/^\/file\/.+/)) {
-        // We're already at the top; can't break out of the area accessible
-        // via HTTP, so just the original non-normalised path
-        return target;
-      }
-      normalised = normalised.substr(3);
-      dir = dir.match(/(.*)\//)[1];
-    }
-    return dir + "/" + normalised;
-  };
+  return (
+    <ExternalLink key={id} href={target}>
+      {description}
+    </ExternalLink>
+  );
+};
+
+const AttributedString = ({ parts, subPartDataAndHandlers }) => {
+  let className;
 
   return (
     <span>
@@ -191,10 +187,4 @@ const AttributedString = ({ org, parts, subPartDataAndHandlers }) => {
   );
 };
 
-const mapDispatchToProps = (dispatch: Dispatch) => {
-  return {
-    org: bindActionCreators(orgActions, dispatch),
-  };
-};
-
-export default connect(null, mapDispatchToProps)(AttributedString);
+export default AttributedString;
