@@ -34,7 +34,7 @@ const TableActionButtons = ({ filePath }: { filePath: string }) => {
       return;
     }
 
-    dispatch(exitEditMode);
+    dispatch(exitEditMode());
     return;
   };
 

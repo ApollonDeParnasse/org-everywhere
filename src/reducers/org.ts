@@ -1114,7 +1114,7 @@ const setSelectedTableCellId = (
   state: MapOf<OrgFile>,
   action: {
     type: "SET_SELECTED_TABLE_CELL_ID";
-    cellId: number;
+    cellId: number | null;
   },
 ): MapOf<OrgFile> => state.set("selectedTableCellId", action.cellId);
 
@@ -1368,6 +1368,10 @@ const updateTableCellValue = (
     dirtying: boolean;
   },
 ): MapOf<OrgFile> => {
+  if (!state.get("headers")) {
+    return state;
+  }
+
   state = state.update("headers", (headers: List<MapOf<OrgHeadline>>) =>
     updateTableContainingCellId(
       headers,

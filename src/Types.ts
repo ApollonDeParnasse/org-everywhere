@@ -953,7 +953,7 @@ export type OrgAction =
     }
   | {
       type: "SET_SELECTED_TABLE_CELL_ID";
-      cellId: number;
+      cellId: number | null;
     }
   | {
       type: "ADD_NEW_TABLE_ROW";

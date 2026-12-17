@@ -68,7 +68,6 @@ const TableCell = ({
       setIsCellSelected(false);
     }
   }, [selectedCellId, isCellSelected, cellId]);
-
   const className = classNames("table-part__cell", {
     "table-part__cell--selected": isCellSelected,
   });

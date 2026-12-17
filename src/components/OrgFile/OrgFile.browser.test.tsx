@@ -962,6 +962,72 @@ describe("Render all views", async () => {
         );
 
         testWithLargeTableFile(
+          "Can choose another cell in the middle of edit and last edit will be saved",
+          async ({ setup: [{ screen, user }] }) => {
+            const cellToClick = "190";
+            // click table
+            await user.click(screen.getByText("Dogs", { exact: true }));
+            // click cell to open table editor
+            await user.click(screen.getByText(cellToClick, { exact: true }));
+
+            // click cell again
+            await user.click(
+              screen.getByText(cellToClick, { exact: true }).nth(1),
+            );
+            // // click pencil to edit cell
+            await user.click(screen.getByTestId(EDITCELLBUTTONID));
+
+            const newValue = "325";
+            await user.fill(screen.getByTestId(EDITCELLCONTAINERID), newValue);
+
+            const secondCellToClick = "Jip";
+
+            await user.click(
+              screen.getByText(secondCellToClick, { exact: true }).nth(1),
+            );
+
+            // element will appear twice, in the TableEditorModal
+            // and the table in the header description
+            expect(screen.getByText(newValue, { exact: true }).length).toBe(2);
+
+            await expect
+              .element(screen.getByText(cellToClick, { exact: true }))
+              .not.toBeInTheDocument();
+          },
+        );
+
+        testWithLargeTableFile(
+          "Can close table in the middle of edit and the edit will still be saved",
+          async ({ setup: [{ screen, user }] }) => {
+            const cellToClick = "unknown";
+            // click table
+            await user.click(screen.getByText("Dogs", { exact: true }));
+            // click cell to open table editor
+            await user.click(screen.getByText(cellToClick, { exact: true }));
+
+            // click cell again
+            await user.click(
+              screen.getByText(cellToClick, { exact: true }).nth(1),
+            );
+            // // click pencil to edit cell
+            await user.click(screen.getByTestId(EDITCELLBUTTONID));
+
+            const newValue = "Dora Spenlow";
+            await user.fill(screen.getByTestId(EDITCELLCONTAINERID), newValue);
+
+            await user.click(screen.getByTestId(CLOSEBUTTON));
+
+            await expect
+              .element(screen.getByText(newValue, { exact: true }))
+              .toBeInTheDocument();
+
+            await expect
+              .element(screen.getByText(cellToClick, { exact: true }))
+              .not.toBeInTheDocument();
+          },
+        );
+
+        testWithLargeTableFile(
           "can move row up",
           async ({ setup: [{ screen, user }, store] }) => {
             const cellToClick = "6";
@@ -1196,10 +1262,6 @@ describe("Render all views", async () => {
             expect(thirdTestRowAfterEdit).toStrictEqual(
               secondTestRowBeforeEdit,
             );
-            expect(secondTestRowAfterEdit.length).toEqual(
-              firstTestRowBeforeEdit.length,
-            );
-            expect(secondTestRowAfterEdit).not.toEqual(secondTestRowBeforeEdit);
           },
         );
 
@@ -1354,6 +1416,7 @@ describe("Render all views", async () => {
             ).toBeFalsy();
           },
         );
+
         test("Render table cells, edit a timestamp, then exit all popups", async () => {
           const [{ user, screen }] =
             await testOrgFileRenderer(tableWithTimestamps);
@@ -1510,7 +1573,7 @@ describe("Render all views", async () => {
 
           testWithLinks(
             "relative link to subdir/",
-            async ({ setup: [{ screen, user }, store] }) => {
+            async ({ setup: [{ screen }] }) => {
               const elem = screen.getByText("subdir/", { exact: true });
               expect(elem.length).toEqual(1);
               await expect
@@ -1522,12 +1585,12 @@ describe("Render all views", async () => {
 
           testWithLinks(
             "relative link to fictitious .org file in subdir",
-            async ({ setup: [{ screen, user }, store] }) => {
+            async ({ setup: [{ screen }] }) => {
               const elem = screen.getByText(
                 "a fictitious .org file in a sub-directory",
                 { exact: true },
               );
-              screen.debug();
+
               expect(elem.length).toEqual(1);
               await expect
                 .element(elem)

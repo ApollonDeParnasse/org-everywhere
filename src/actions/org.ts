@@ -567,7 +567,7 @@ export const setSelectedTableId =
   };
 
 export const setSelectedTableCellId =
-  (cellId: number) =>
+  (cellId: number | number) =>
   (dispatch: Dispatch): void => {
     dispatch({ type: "SET_SELECTED_TABLE_CELL_ID", cellId });
 

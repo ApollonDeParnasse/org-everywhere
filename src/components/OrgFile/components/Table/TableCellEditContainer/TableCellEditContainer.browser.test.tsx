@@ -17,6 +17,7 @@ import {
   parseFile,
   setSelectedTableCellId,
   enterEditMode,
+  exitEditMode,
   setSelectedTableId,
   selectHeader,
   selectHeaderIndex,
@@ -28,10 +29,7 @@ import {
   getTableTotalRowsCount,
 } from "../../../../../lib/org_utils";
 import multipleTables from "../../../../../../test_helpers/fixtures/multiple_tables.org?raw";
-import {
-  setup,
-  sleep,
-} from "../../../../../../test_helpers/NodeTestingHelpers";
+import { setup } from "../../../../../../test_helpers/BrowserTestingHelpers";
 import {
   TESTBASESTATE,
   TESTFILEPATH,
@@ -216,51 +214,5 @@ describe("TableCellEditContainer tests", async () => {
     const expectedValue = `${expectedTimestamp}${testCellText}`;
     await user.click(screen.getByTestId("edit-cell-container"));
     expect(screen.getByText(expectedValue)).toBeTruthy();
-  });
-
-  test("Confirm cell edit is dispatched when cell is no longer selected", async () => {
-    const [
-      testCellEditContainerRenderer,
-      testStore,
-      _,
-      testCellWithText,
-      [
-        testHeaderIndex,
-        testDescriptionItemIndex,
-        testRandomIndexOfRowWithText,
-        testRandomColumnIndex,
-      ],
-    ] = testSetupFunction();
-    const testCellId = testCellWithText.get("id");
-    const testCellText = testCellWithText.get("rawContents");
-    testStore.dispatch(setSelectedTableCellId(testCellId));
-
-    const { user, screen } = await testCellEditContainerRenderer(
-      testCellText,
-      testCellId,
-    );
-    const newValue = "Seymour";
-
-    await user.type(screen.getByTestId(EDITCELLCONTAINERID), newValue);
-    testStore.dispatch(setSelectedTableCellId(null));
-    await sleep(0);
-
-    const actualUpdatedCellValue = testStore
-      .getState()
-      .org.present.getIn([
-        "files",
-        TESTFILEPATH,
-        "headers",
-        testHeaderIndex,
-        "description",
-        testDescriptionItemIndex,
-        "contents",
-        testRandomIndexOfRowWithText,
-        "contents",
-        testRandomColumnIndex,
-        "rawContents",
-      ]);
-
-    assert.include(actualUpdatedCellValue, newValue);
   });
 });
